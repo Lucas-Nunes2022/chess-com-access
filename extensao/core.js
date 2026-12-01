@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 Lucas-Nunes2022
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Lucas Nunes Costa
 // Pure logic: no page access and no chess engine.
 (function (raiz) {
   const { T, OPCOES } = typeof module !== 'undefined' ? require('./i18n.js') : raiz.XAI;

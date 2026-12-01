@@ -36,9 +36,9 @@ Early prototype, 0.2.5. Interface in Portuguese, Spanish and English. Pure logic
 
 ## License
 
-Copyright (C) 2026 Lucas-Nunes2022
+Copyright (C) 2026 Lucas Nunes Costa
 
-Free software under the GNU Affero General Public License, version 3 only (AGPL-3.0-only), with no warranty. See [LICENSE](LICENSE).
+Free software under the GNU Affero General Public License, version 3 or (at your option) any later version (AGPL-3.0-or-later), with no warranty. See [LICENSE](LICENSE).
 
 ---
 
@@ -87,4 +87,4 @@ No tabuleiro, as teclas das peças são sempre as letras inglesas.
 
 ### Licença
 
-Software livre sob a AGPL 3.0, sem garantia. Você pode usar, estudar, modificar e distribuir, mantendo os créditos e a mesma licença e oferecendo o código-fonte. Veja [LICENSE](LICENSE).
+Software livre sob a AGPL, versão 3 ou (a seu critério) qualquer versão posterior, sem garantia. Você pode usar, estudar, modificar e distribuir, mantendo os créditos e a mesma licença e oferecendo o código-fonte. Veja [LICENSE](LICENSE).
