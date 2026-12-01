@@ -172,6 +172,15 @@
 
   // "10 min" and "10" become "10"; "15 + 10" and "15+10" become "15+10"; no digits (no clock) becomes "0".
   const tempo = s => /\d/.test(s) ? (s.match(/\d+(\s*[+|]\s*\d+)?/)[0]).replace(/\s/g, '').replace('|', '+') : '0';
+  // Online time controls carry a unit: "5 + 3" is "5+3", "20 segs + 1" is "20s+1", "3 dias" is "3d".
+  // "422.259 playing" starts with a digit too, so labels must look like a time control.
+  const ehRitmo = s => /^\d+\s*(min|seg|sec|s\b|dia|día|day|d\b)[a-zí]*\.?(\s*[+|]\s*\d+)?$|^\d+\s*[+|]\s*\d+$/i.test(s.trim());
+  function ritmo(s) {
+    const m = s.trim().toLowerCase().match(/^(\d+)\s*([a-zí]*)\.?\s*(?:[+|]\s*(\d+))?/);
+    if (!m) return '';
+    const u = /^s/.test(m[2]) ? 's' : /^d/.test(m[2]) ? 'd' : '';
+    return m[1] + u + (m[3] ? '+' + m[3] : '');
+  }
   const nomeLimpo = s => s.replace(/-bot$/i, '').normalize('NFD').replace(/[^\w ]/g, '').trim().toLowerCase();
   // Index of the name that best matches what was typed, or -1.
   function acharNome(texto, nomes) {
@@ -181,6 +190,6 @@
     return -1;
   }
 
-  const api = { tempo, acharNome, COLUNAS, tx, padrao, validar, lerFen, casa, coluna, descrever, rotuloCasa, falarSan, falarLance, uci, acharLance, pecasDaCor, lado, listarPecas, listarLinha, raio };
+  const api = { ehRitmo, ritmo, tempo, acharNome, COLUNAS, tx, padrao, validar, lerFen, casa, coluna, descrever, rotuloCasa, falarSan, falarLance, uci, acharLance, pecasDaCor, lado, listarPecas, listarLinha, raio };
   if (typeof module !== 'undefined') module.exports = api; else raiz.XA = api;
 })(typeof window !== 'undefined' ? window : globalThis);

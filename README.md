@@ -11,15 +11,15 @@ Unofficial browser extension that lets blind players play on chess.com with a sc
 - Adds a text field where the player types each move (`e4`, `Nf3`, `O-O`).
 - Announces the moves played, including the opponent's, through an ARIA live region.
 - Adds a readable board table, a keyboard-operated board, and sections with pieces, moves, clocks and status.
-- After the game, blocks moves and lets the player step through the moves played. No analysis.
+- After the game, blocks moves and lets the player step through the moves played.
 - Commands are modelled on the Lichess blind mode.
 
 ## What it does not do
 
-- No chess engine, evaluation, best move, hints or threat detection.
+- No chess engine, evaluation, best move, hints or threat detection of its own. In puzzles, `hint` and `v` press the site's own hint and solution buttons, and the site decides whether a move is right. These two commands do nothing in games.
 - It never chooses a move: every move comes from a command or square selection made by the player.
 - No data collection: the extension's code makes no network requests. It only stores the user's settings, in the browser's local storage.
-- **In this version it only runs on `/play/computer` (games against bots).** A check in `extensao/content.js` enforces this. Use against other players is on hold until Chess.com gives authorization.
+- It runs on bot games, online games and puzzles (custom and rated). Puzzle Rush, Puzzle Battle and the free analysis board are left out. The site's own game review is read aloud, and only for games that have already ended. **Chess.com has not authorized this extension.** Its rules restrict extensions and third-party software, so use it at your own risk.
 
 ## How it works
 
@@ -32,7 +32,7 @@ It runs in the page (`"world": "MAIN"`) and uses two things:
 
 ## Status
 
-Early prototype, 0.2.5. Interface in Portuguese, Spanish and English. Pure logic has automated tests, and the interface was tested on a simulated board. On the real site, 0.2.4 was used with a screen reader in a game against a bot, playing as black and resigning. Still to be verified there: promotion, Spanish, and some of the settings.
+Early prototype, 0.5.0. Interface in Portuguese, Spanish and English. Pure logic has automated tests, and the interface was tested on a simulated board. On the real site, earlier versions were used with a screen reader in bot games and in one complete online game. Still to be verified there with this version: clocks in a live game, the review, draw offers, rated puzzles, promotion, Spanish, and some of the settings.
 
 ## License
 
@@ -44,7 +44,7 @@ Free software under the GNU Affero General Public License, version 3 or (at your
 
 ## Português
 
-Extensão não oficial para pessoas cegas jogarem no chess.com com leitor de tela. Sem vínculo com o Chess.com. Sem engine, avaliação ou dicas. Nesta versão funciona **só contra bots**, até haver autorização.
+Extensão não oficial para pessoas cegas jogarem no chess.com com leitor de tela. Sem vínculo com o Chess.com. Sem engine, avaliação ou dicas. Funciona contra bots, em partidas online e nos problemas. **O Chess.com não autorizou esta extensão**: as regras deles restringem extensões, então use por sua conta e risco.
 
 ### Instalar (Chrome ou Edge, versão 111 ou mais nova)
 
@@ -63,7 +63,8 @@ Extensão não oficial para pessoas cegas jogarem no chess.com com leitor de tel
 | `p N`, `p n`, `p X`, `p x` | cavalos brancos / pretos / todas as brancas / todas as pretas |
 | `prev`, `next`, `first`, `end` | rever a partida |
 | `r` | resultado |
-| `rematch` | revanche |
+| `rematch` | revanche, pelo botão do site |
+| `rematch swap` | revanche com as cores trocadas |
 | `new` | novo oponente |
 | `play` | começa a partida, na tela de escolha |
 | `bot`, `bot june` | lista / escolhe o bot |
@@ -78,6 +79,43 @@ Extensão não oficial para pessoas cegas jogarem no chess.com com leitor de tel
 | `help` | ajuda |
 
 O roque aceita `O-O`, `0-0`, `oo` ou `00` (grande: `000`). Minúsculas valem: `bb5` é bispo. Só em `bc3`, se o peão b puder capturar em c3, o peão tem preferência; use `Bc3` para garantir o bispo. Em português, o mesmo vale para C e D.
+
+### Online
+
+Em `https://www.chess.com/play/online`:
+
+| Digite | Resultado |
+|---|---|
+| `time` | lista os ritmos |
+| `time 5+3`, `time 30s`, `time 3d` | escolhe o ritmo **e lança o desafio** |
+| `play` | lança com o ritmo marcado |
+| `rated` / `casual` | com / sem rating |
+| `cancel` | cancela a busca |
+| `abort` / `draw` / `accept` / `decline` | abortar / propor empate / aceitar / recusar |
+
+### Revisão da partida
+
+Só em partidas terminadas, lendo o que o próprio site mostra.
+
+| Digite | Resultado |
+|---|---|
+| `stats` | precisão e contagem de lances |
+| `next`, `prev`, `first`, `end` | lance com o comentário do site |
+| `new` | nova partida |
+
+### Problemas
+
+Em `https://www.chess.com/puzzles/learning` (sem rating) ou `https://www.chess.com/puzzles/rated` (com rating):
+
+| Digite | Resultado |
+|---|---|
+| `theme`, `theme garfo` | lista / escolhe o tema |
+| `play` | começa |
+| um lance | joga; diz se está certo ou errado |
+| `hint` | dica do site |
+| `v` | solução, depois de errar |
+| `retry` | repete o problema |
+| `next` | próximo problema, quando o atual terminar |
 
 ### Tabuleiro
 

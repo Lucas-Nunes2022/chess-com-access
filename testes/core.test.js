@@ -103,3 +103,11 @@ t('game setup: times and bot names', () => {
   const n = ['Zach-BOT', 'June-BOT', 'Antônio-BOT', 'Li Wei-BOT'];
   a.equal(X.acharNome('june', n), 1); a.equal(X.acharNome('anto', n), 2); a.equal(X.acharNome('antonio', n), 2); a.equal(X.acharNome('wei', n), 3); a.equal(X.acharNome('xyz', n), -1);
 });
+t('online time controls keep minutes, seconds and days apart', () => {
+  const r = { '5 + 3': '5+3', '5+3': '5+3', '10 min': '10', '10': '10', '1 min': '1', '1 dia': '1d', '3 dias': '3d', '3d': '3d', '3 days': '3d', '30 segs': '30s', '30s': '30s', '30 sec': '30s', '20 segs + 1': '20s+1', '20s+1': '20s+1', '10 min (Rápido)': '10', '5 + 3 (Blitz)': '5+3', '5|3': '5+3', abc: '', '': '' };
+  for (const k in r) a.equal(X.ritmo(k), r[k], k);
+});
+t('only real time controls are taken as such', () => {
+  for (const s of ['30 s', '3 d', '1 min', '5 + 3', '30 segs', '20 segs + 1', '1 dia', '3 dias', '3 days', '3 días', '30 sec', '10 + 5']) a.ok(X.ehRitmo(s), s);
+  for (const s of ['422.259 JOGANDO', '38.102.205 PARTIDAS HOJE', '422.259', '2', '10 min (Rápido)', 'Padrão', '']) a.ok(!X.ehRitmo(s), s);
+});
