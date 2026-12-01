@@ -111,3 +111,9 @@ t('only real time controls are taken as such', () => {
   for (const s of ['30 s', '3 d', '1 min', '5 + 3', '30 segs', '20 segs + 1', '1 dia', '3 dias', '3 days', '3 días', '30 sec', '10 + 5']) a.ok(X.ehRitmo(s), s);
   for (const s of ['422.259 JOGANDO', '38.102.205 PARTIDAS HOJE', '422.259', '2', '10 min (Rápido)', 'Padrão', '']) a.ok(!X.ehRitmo(s), s);
 });
+t('rating and its change', () => {
+  const f = (n, d, l = 'pt') => X.falarRating(X.lerRating(n, d), C({ lingua: l }));
+  a.equal(f('628', '+228'), '628, mais 228'); a.equal(f('478', '-21'), '478, menos 21'); a.equal(f('478', '\u221221'), '478, menos 21');
+  a.equal(f('(628)', ''), '628'); a.equal(f('628', '+0'), '628, sem mudança'); a.equal(f('', ''), '');
+  a.equal(f('628', '+228', 'en'), '628, plus 228'); a.equal(f('478', '-21', 'es'), '478, menos 21');
+});

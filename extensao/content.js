@@ -4,7 +4,7 @@
   'use strict';
   if (window.__xaCarregado) return;
   window.__xaCarregado = true;
-  const VERSAO = '0.5.0';
+  const VERSAO = '0.5.1';
   const XA = window.XA, OPCOES = window.XAI.OPCOES, LINGUAS = window.XAI.T;
   // Puzzle Rush, Puzzle Battle and the free analysis board are deliberately left out.
   // Review pages are allowed only for games that have already ended.
@@ -238,7 +238,17 @@
     const eu = ler('bottom'), ele = ler('top');
     return eu || ele ? `${t().eu} ${eu || '-'}. ${t().ele} ${ele || '-'}` : t().semRelogio;
   }
-  const oponente = () => `${areaTexto('top', '[class*="username"]') || t().desconhecido} ${areaTexto('top', '[class*="rating"]').replace(/[()]/g, '')}`.trim();
+  const oponente = () => `${areaTexto('top', '[class*="username"]') || t().desconhecido} ${rating('top')?.valor || ''}`.trim();
+  const rating = l => XA.lerRating(areaTexto(l, '.rating-score-rating') || areaTexto(l, '[class*="user-rating"], [class*="rating"]'), areaTexto(l, '.rating-score-change'));
+  function textoRatings() {
+    const eu = rating('bottom'), ele = rating('top');
+    return [eu && fmt(t().ratEu, XA.falarRating(eu, cfg)), ele && fmt(t().ratEle, XA.falarRating(ele, cfg))].filter(Boolean).join('. ') || t().ratSem;
+  }
+  // The site shows the change a moment after the game ends. Casual games have none.
+  async function ratingDoFim() {
+    if (!await esperarAte(() => rating('bottom')?.dif != null, 8000)) return;
+    if (emOnline() && acabou(G())) falar(fmt(t().ratEu, XA.falarRating(rating('bottom'), cfg)));
+  }
 
   // Reading sections. Only touches what changed in the DOM, so browse mode is not disturbed.
   function resumo() {
@@ -620,6 +630,7 @@
       case 'l': case 'last': return falar(ultimo());
       case 'c': case 'clock': return falar(relogios());
       case 'o': return falar(oponente());
+      case 'rating': return falar(textoRatings());
       case 'm': case 'moves': return falar((g.getHistorySANs() || []).map(x => XA.falarLance({ san: x }, cfg)).join('; ') || t().semLances);
       case 't': return falar(situacao());
       case 'r': case 'result': return falar(acabou(g) ? resultado() : situacao());
@@ -790,7 +801,7 @@
         }
       } else if (!igual) { origem = null; falar(t().posMudou + ultimo()); }
       sans = agora;
-      if (!joga) { origem = null; falar(resultado()); }
+      if (!joga) { origem = null; falar(resultado()); if (emOnline()) ratingDoFim(); }
     }
     const escolhendo = !emProblema() && noEscolher();
     if (escolhendo) tempoUsado = texto1(botaoTempo().find(selecionado)) || tempoUsado;

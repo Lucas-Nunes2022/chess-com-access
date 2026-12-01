@@ -32,7 +32,7 @@ It runs in the page (`"world": "MAIN"`) and uses two things:
 
 ## Status
 
-Early prototype, 0.5.0. Interface in Portuguese, Spanish and English. Pure logic has automated tests, and the interface was tested on a simulated board. On the real site, earlier versions were used with a screen reader in bot games and in one complete online game. Still to be verified there with this version: clocks in a live game, the review, draw offers, rated puzzles, promotion, Spanish, and some of the settings.
+Early prototype, 0.5.1. Interface in Portuguese, Spanish and English. Pure logic has automated tests, and the interface was tested on a simulated board. On the real site, earlier versions were used with a screen reader in bot games and in one complete online game. Still to be verified there with this version: clocks in a live game, the review, draw offers, rated puzzles, promotion, Spanish, and some of the settings.
 
 ## License
 
@@ -91,6 +91,7 @@ Em `https://www.chess.com/play/online`:
 | `play` | lança com o ritmo marcado |
 | `rated` / `casual` | com / sem rating |
 | `cancel` | cancela a busca |
+| `rating` | seu rating e o do oponente, com a diferença da partida |
 | `abort` / `draw` / `accept` / `decline` | abortar / propor empate / aceitar / recusar |
 
 ### Revisão da partida

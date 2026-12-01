@@ -181,6 +181,16 @@
     const u = /^s/.test(m[2]) ? 's' : /^d/.test(m[2]) ? 'd' : '';
     return m[1] + u + (m[3] ? '+' + m[3] : '');
   }
+  // "(628)" or "628 +228" becomes { valor: 628, dif: 228 }; dif is null when the site shows no change.
+  function lerRating(nota, mudanca) {
+    const v = (nota || '').match(/\d{2,4}/), d = (mudanca || '').replace(/[\u2212\u2013]/g, '-').match(/[+-]?\d+/);
+    return v ? { valor: +v[0], dif: d ? +d[0] : null } : null;
+  }
+  function falarRating(r, c) {
+    const t = tx(c);
+    if (!r) return '';
+    return r.valor + (r.dif === null ? '' : ', ' + (r.dif > 0 ? t.ratMais.replace('{0}', r.dif) : r.dif < 0 ? t.ratMenos.replace('{0}', -r.dif) : t.ratZero));
+  }
   const nomeLimpo = s => s.replace(/-bot$/i, '').normalize('NFD').replace(/[^\w ]/g, '').trim().toLowerCase();
   // Index of the name that best matches what was typed, or -1.
   function acharNome(texto, nomes) {
@@ -190,6 +200,6 @@
     return -1;
   }
 
-  const api = { ehRitmo, ritmo, tempo, acharNome, COLUNAS, tx, padrao, validar, lerFen, casa, coluna, descrever, rotuloCasa, falarSan, falarLance, uci, acharLance, pecasDaCor, lado, listarPecas, listarLinha, raio };
+  const api = { lerRating, falarRating, ehRitmo, ritmo, tempo, acharNome, COLUNAS, tx, padrao, validar, lerFen, casa, coluna, descrever, rotuloCasa, falarSan, falarLance, uci, acharLance, pecasDaCor, lado, listarPecas, listarLinha, raio };
   if (typeof module !== 'undefined') module.exports = api; else raiz.XA = api;
 })(typeof window !== 'undefined' ? window : globalThis);
