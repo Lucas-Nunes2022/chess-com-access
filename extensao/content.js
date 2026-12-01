@@ -4,7 +4,7 @@
   'use strict';
   if (window.__xaCarregado) return;
   window.__xaCarregado = true;
-  const VERSAO = '0.9.3';
+  const VERSAO = '0.10.0';
   const XA = window.XA, OPCOES = window.XAI.OPCOES, LINGUAS = window.XAI.T;
   // Review pages are allowed only for games that have already ended. No analysis of any kind is
   // available while the player has a game in progress in any tab of this browser (see the lock below).
@@ -15,7 +15,9 @@
   const emArena = () => !!document.querySelector('#board-layout-sidebar .arena-header-component') || (/^\/play\/(arena|tournament)\//.test(semLingua()) && !document.querySelector('#board-layout-sidebar button.cc-dropdown-button-component'));
   const abaSite = re => [...document.querySelectorAll('#board-layout-sidebar .tabs-tab, #board-layout-sidebar [role="tab"]')].find(e => e.offsetWidth && re.test(e.innerText.replace(/\s+/g, ' ').trim()));
   const abaNova = () => abaSite(/^(nova partida|nueva partida|new game)$/i);
-  const abaEvento = () => [...document.querySelectorAll('#board-layout-sidebar .tabs-tab')].find(e => e.offsetWidth && e.querySelector('.tabs-close'));
+  // The close button is inside the tab: leave its text out of the name.
+  const nomeAba = e => [...e.childNodes].filter(n => !n.classList?.contains('tabs-close')).map(n => n.innerText ?? n.textContent).join(' ').replace(/\s+/g, ' ').trim();
+  const abaEvento = () => [...document.querySelectorAll('#board-layout-sidebar .tabs-tab')].find(e => e.offsetWidth && e.querySelector('.tabs-close') && !/^(an.lise|an.lisis|analysis|revis|review|partida$|game$)/i.test(nomeAba(e)));
   const emTorneios = () => /^\/tournaments(\/|$)/.test(semLingua());
   const emRevisao = () => emLivre() || /^\/([a-z]{2}(-[A-Z]{2})?\/)?analysis\/game\/(live|daily|computer)\/[\w-]+/.test(location.pathname);
   const emAnalise = () => emLivre() || emRevisao() && (/\/analysis\/?$/.test(location.pathname) || (!!document.querySelector('.engine-lines-with-options-component') && !document.querySelector('.move-feedback-box-component')));
@@ -42,7 +44,7 @@
   let painel, campo, log, tab, tabela, partes = {}, botoes = {}, celulas = {};
   let casaFoco = 'e4', origem = null, virado = null, ocupado = false, desistir = 0;
   let sans = [], fenVisto = '', eraJogo = false, eraEscolha = false, trocando = false, tempoUsado = '', saudou = false, minhaCor = 0, ultimaCorMontada = 0;
-  let P = { e: '', fen: '', base: 0, sans: [] }, eraProblema = false, tentandoDeNovo = false, pedindoEmpate = 0, eraSaguao = false, eraRevisao = '', passoAtual = 0, premove = null, sujeira = null, paginaVista = '', pedido = '', tTrava = 0, K = { fase: '', certos: 0, erros: 0, sans: [], chave: '' }, focoNoCampo = false, perdeuEm = 0, tAvisos = 0, avisosVistos = [], ultimoAviso = 0, saindo = 0, pendente = { chave: '', em: 0 }, eraArena = '', tArena = 0, querSaguao = null, botoesListados = [], ratingInicial = 0, eraPers = false, areaVista = '', partida = [], classes = [];
+  let P = { e: '', fen: '', base: 0, sans: [] }, eraProblema = false, tentandoDeNovo = false, pedindoEmpate = 0, eraSaguao = false, eraRevisao = '', passoAtual = 0, premove = null, sujeira = null, paginaVista = '', pedido = '', tTrava = 0, K = { fase: '', certos: 0, erros: 0, sans: [], chave: '' }, focoNoCampo = false, perdeuEm = 0, tAvisos = 0, avisosVistos = [], ultimoAviso = 0, saindo = 0, pendente = { chave: '', em: 0 }, eraArena = '', tArena = 0, querSaguao = null, querRevisao = null, botoesListados = [], ratingInicial = 0, eraPers = false, areaVista = '', partida = [], classes = [];
   let varre = { chave: '', i: -1 }, tRever = 0, tResumo = 0;
 
   const t = () => XA.tx(cfg);
@@ -86,7 +88,8 @@
     if (emCorrida()) return !!g && g.getMode?.().name === 'playing' && !!g.getPlayingAs?.();
     if (emRevisao()) return false;
     if (emProblema()) return estadoP(g) === 'jogar';
-    if (emOnline()) return !!g && g.getMode?.().name === 'playing' && !!g.getPlayingAs?.() && !g.isGameOver();
+    // The result may arrive a moment before the mode changes.
+    if (emOnline()) return !!g && g.getMode?.().name === 'playing' && !!g.getPlayingAs?.() && !g.isGameOver() && (g.getResult?.() || '*') === '*';
     if (!g || g.getMode?.().name !== 'playing' || g.isGameOver() || noEscolher()) return false;
     if ((g.getHistorySANs() || []).length) return true;
     if (achar(RE.desistir)) return true;
@@ -294,10 +297,27 @@
     return eu || ele ? `${t().eu} ${eu || '-'}. ${t().ele} ${ele || '-'}` : t().semRelogio;
   }
   const oponente = () => `${areaTexto('top', '[class*="username"]') || t().desconhecido} ${rating('top')?.valor || ''}`.trim();
+  const nomeProvisorio = () => /^(advers.rio|oponente|rival|opponent|)$/i.test(areaTexto('top', '[class*="username"]'));
   const rating = l => XA.lerRating(areaTexto(l, '.rating-score-rating') || areaTexto(l, '[class*="user-rating"], [class*="rating"]'), areaTexto(l, '.rating-score-change'));
   function textoRatings() {
     const eu = rating('bottom'), ele = rating('top');
     return [eu && fmt(t().ratEu, XA.falarRating(eu, cfg)), ele && fmt(t().ratEle, XA.falarRating(ele, cfg))].filter(Boolean).join('. ') || t().ratSem;
+  }
+  // How it ended ("X won by resignation"), in the site's own words, when it comes with the game.
+  async function motivoDoFim() {
+    const motivo = () => (G()?.getHeaders?.()?.Termination || '').trim();
+    if (await esperarAte(motivo, 2000) && acabou(G()) && motivo().length < 120) falar(motivo());
+  }
+  // What the site's coach wrote. Only after the game: nothing it says is read while playing.
+  function textoTreinador() {
+    const es = [...document.querySelectorAll('[class*="coach-speech-message"], [class*="bot-speech-content-component"], [class*="speech-content-botMessage"], [class*="coach-feedback-detail-text"]')].filter(e => visivel(e) && !painel?.contains(e));
+    const ts = es.map(e => e.innerText.replace(/\s+/g, ' ').trim()).filter(x => x && x.length < 500);
+    // Nested elements repeat the same text.
+    return [...new Set(ts)].filter((x, i, a) => !a.some((y, j) => j !== i && y.length > x.length && y.includes(x))).join('. ');
+  }
+  async function treinadorNoFim() {
+    const antes = textoTreinador();
+    if (await esperarAte(() => textoTreinador() && textoTreinador() !== antes, 5000) && acabou(G()) && !emRevisao()) falar(fmt(t().coachDiz, textoTreinador()));
   }
   // The site shows the change a moment after the game ends. Casual games have none.
   async function ratingDoFim() {
@@ -305,7 +325,7 @@
     if (!await esperarAte(() => rating('bottom')?.dif != null, 8000)) return;
     // The change shows up before the number is updated: wait for the new number.
     await esperarAte(() => { const r = rating('bottom'); return r && inicial && r.valor === inicial + r.dif; }, inicial ? 3000 : 1200);
-    if (emOnline() && acabou(G())) falar(fmt(t().ratEu, XA.falarRating(rating('bottom'), cfg)));
+    if (emOnline() && acabou(G())) falar(textoRatings());
   }
 
   // Reading sections. Only touches what changed in the DOM, so browse mode is not disturbed.
@@ -803,6 +823,19 @@
     if (jogando(G())) return; // the start of the game is announced
     falar(achar(RE.cancelar) ? fmt(frase, nome) : fmt(t().oApertei, nome));
   }
+  // Closes the tournament tab the site keeps in its side panel. Never during a game.
+  function fecharEvento() {
+    const aba = abaEvento();
+    if (jogando(G())) return falar(situacao());
+    if (!aba) return falar(t().arAba);
+    const nome = nomeAba(aba);
+    confirmar('close', fmt(t().arFechar, nome), async () => {
+      const x = abaEvento();
+      if (!x || jogando(G()) || nomeAba(x) !== nome) return falar(t().arAba);
+      x.querySelector('.tabs-close').click();
+      falar(await esperarAte(() => !abaEvento() || abaEvento() !== x, 2000) ? t().arFechou : t().semBotao);
+    });
+  }
   // Returns true when the command was handled here.
   function comandoOnline(c, resto) {
     const g = G(), s = noSaguao(g);
@@ -825,6 +858,7 @@
         else if (area() === 'busca') falar(t().oJaBusca);
         else pedir(RE.revanche, t().oRevanche);
         return true;
+      case 'close': fecharEvento(); return true;
       case 'event': if (jogando(g)) falar(situacao()); else if (abaEvento()) abaEvento().click(); else falar(t().arAba); return true;
       case 'draw': empate(); return true;
       case 'accept': clicarBotao(RE.aceitar); return true;
@@ -1073,6 +1107,7 @@
         if (b) { b.click(); falar(t().arProx); } else falar(t().semBotao);
         return true;
       }
+      case 'close': fecharEvento(); return true;
       case 'clock': case 'c': falar(limpo(naArena('.arena-header-timer')) ? fmt(t().arFaltam, limpo(naArena('.arena-header-timer'))) : t().semRelogio); return true;
       case 'standings': {
         const l = classificacao();
@@ -1144,6 +1179,27 @@
     const b = botoesListados[+arg - 1];
     if (!b || !b.isConnected || !visivel(b)) return falar(t().btNum);
     falar(fmt(t().oApertei, nome(b)));
+    b.click();
+  }
+  // After a game: straight to its address. If the page has none, the site's own button or link,
+  // whose label may be repeated ("Game Review Game Review").
+  function abrirAnalise(c) {
+    const g = G();
+    if (emProblema() || emCorrida() || jogando(g) || !acabou(g)) return falar(emProblema() ? t().pNaoServe : situacao());
+    const tela = c === 'review' ? 'review' : 'analysis', nome = c === 'review' ? t().locais.revisao : t().locais.analise;
+    const caminho = XA.paginaDaAnalise(location.pathname, tela);
+    if (caminho) {
+      if (c === 'review') try { sessionStorage.setItem('xa-review', String(Date.now())); } catch { /* the explanation just will not come */ }
+      try { sessionStorage.setItem('xa-foco', String(Date.now())); } catch { /* the focus just will not follow */ }
+      falar(fmt(t().navIndo, nome));
+      setTimeout(() => location.assign(caminho), 350);
+      return;
+    }
+    const re = c === 'review' ? RE.irRevisao : RE.irAnalise;
+    const umaVez = x => { const p = rotuloDe(x).replace(/\s+/g, ' ').trim(), m = p.length % 2 ? (p.length - 1) / 2 : 0; return m && p.slice(0, m) === p.slice(m + 1) ? p.slice(0, m) : p; };
+    const b = [...document.querySelectorAll('button, a[href]')].find(x => visivel(x) && !painel?.contains(x) && re.test(umaVez(x)));
+    if (!b) return falar(t().semBotao);
+    falar(fmt(t().navIndo, nome));
     b.click();
   }
   async function copiar(texto, nome) {
@@ -1244,6 +1300,7 @@
       }
       if (c === 'lang' && OPCOES.lingua.includes(a)) return mudar('lingua', a);
     }
+    if (so && c === 'coach') return emProblema() || emCorrida() || jogando(g) ? falar(t().soDepois) : falar(textoTreinador() ? fmt(t().coachDiz, textoTreinador()) : t().coachNada);
     if (so && (c === 'notices' || c === 'dismiss')) return comandoAviso(c);
     if (c === 'buttons' || (c === 'press' && a)) return comandoBotoes(c, a);
     if (emArena() && comandoArena(c)) return;
@@ -1263,13 +1320,13 @@
       if (c === 'stats') return estatisticas();
       if (c === 'errors') return erros();
       if (c === 'analysis') return void clicarBotao(RE.irAnalise);
-      if (c === 'review') return void clicarBotao(RE.irRevisao);
+      if (c === 'review') { querRevisao = Date.now(); return void clicarBotao(RE.irRevisao); }
       if (['eval', 'best', 'lines', 'line', 'engine', 'main'].includes(c)) return emAnalise() ? void comandoAnalise(c, a) : falar(t().aSo);
       if (['prev', 'next', 'first', 'end'].includes(c)) return passo(c);
       if (c === 'play' || c === 'start') { const b = primario(); return b ? void b.click() : falar(t().semBotao); }
     } else if (c === 'stats') return falar(t().rSo);
-    else if (['eval', 'best', 'lines', 'line', 'engine', 'main', 'analysis', 'errors'].includes(c)) return falar(t().aSo);
-    else if (c === 'review') return acabou(g) && !emProblema() ? void clicarBotao(RE.irRevisao) : falar(situacao());
+    else if (['eval', 'best', 'lines', 'line', 'engine', 'main', 'errors'].includes(c)) return falar(t().aSo);
+    else if (so && (c === 'review' || c === 'analysis')) return abrirAnalise(c);
     if (emOnline() && comandoOnline(c, s.slice(c0.length).trim())) return;
     if (emProblema()) {
       if (comandoProblema(c, s.slice(c0.length).trim())) return;
@@ -1371,7 +1428,7 @@
       e.preventDefault();
       if (e.repeat) return; // holding Enter must not confirm anything
       const v = campo.value; campo.value = '';
-      Promise.resolve().then(() => comando(v)).catch(err => { console.error('[chess.com access]', err); falar(t().erro); });
+      Promise.resolve().then(() => comando(v)).catch(err => { console.error('[Chess Access]', err); falar(t().erro); });
     }
   }
   for (const tipo of ['keydown', 'keypress', 'keyup']) window.addEventListener(tipo, teclado, true);
@@ -1473,6 +1530,16 @@
       const h = g.getHistorySANs() || [];
       if (h.length && h[h.length - 1] === g.getLastMove?.()?.san && h.length >= partida.length) { if (h.join() !== partida.join()) classes = []; partida = h.slice(); }
     } else { partida = []; classes = []; }
+    if (querRevisao === null) {
+      try { querRevisao = +sessionStorage.getItem('xa-review') || 0; sessionStorage.removeItem('xa-review'); } catch { querRevisao = 0; }
+      if (Date.now() - querRevisao > 30000) querRevisao = 0; else querRevisao = Date.now();
+    }
+    if (tela === 'revisao') querRevisao = 0;
+    // The review was asked for. If after a while the site still shows the analysis, say why.
+    if (querRevisao && tela === 'analise') {
+      if (Date.now() - querRevisao < 4000) { if (tela !== eraRevisao) return; }
+      else { querRevisao = 0; falar(t().revNao); }
+    }
     if (tela && tela !== eraRevisao) { falar(emLivre() ? t().lInicio : fmt(tela === 'analise' ? t().aInicio : t().rInicio, resultado())); if (cfg.foco === 'sim') campo.focus(); }
     eraRevisao = tela;
     const saguao = noSaguao(g);
@@ -1503,7 +1570,10 @@
       ratingInicial = rating('bottom')?.valor || 0;
       origem = null;
       log.replaceChildren();
-      falar(`${fmt(t().inicio, oponente(), (minhaCor === 1 ? t().brancas : t().pretas).toLowerCase())}. ${situacao()}`);
+      const lado = (minhaCor === 1 ? t().brancas : t().pretas).toLowerCase();
+      // The opponent's name may not be there yet: start without it and say it when it comes.
+      falar(`${nomeProvisorio() ? fmt(t().inicioSem, lado) : fmt(t().inicio, oponente(), lado)}. ${situacao()}`);
+      if (nomeProvisorio()) esperarAte(() => !nomeProvisorio() || !jogando(G()), 5000).then(ok => { if (ok && jogando(G()) && !nomeProvisorio()) falar(fmt(t().inicioNome, oponente())); });
       if (sans.length) falar(ultimo());
       if (cfg.foco === 'sim') campo.focus();
     } else if (joga || eraJogo) {
@@ -1525,7 +1595,7 @@
       } else if (premove && agora.length > sans.length) premove = null;
       sans = agora;
       if (!joga) premove = sujeira = null;
-      if (!joga) { origem = null; falar(resultado()); pendente = { chave: '', em: 0 }; if (emOnline()) ratingDoFim(); if (emArena()) setTimeout(() => { if (emArena() && !jogando(G())) falar(textoArena()); }, 2500); }
+      if (!joga) { origem = null; falar(resultado()); motivoDoFim(); treinadorNoFim(); pendente = { chave: '', em: 0 }; if (emOnline()) ratingDoFim(); if (emArena()) setTimeout(() => { if (emArena() && !jogando(G())) falar(textoArena()); }, 2500); }
     }
     const escolhendo = !emProblema() && !emCorrida() && noEscolher();
     if (escolhendo) tempoUsado = texto1(botaoTempo().find(selecionado)) || tempoUsado;
@@ -1539,5 +1609,5 @@
       tResumo = Date.now(); resumo();
     }
   }
-  setInterval(() => { try { vigiar(); } catch (e) { console.error('[chess.com access]', e); } }, 80);
+  setInterval(() => { try { vigiar(); } catch (e) { console.error('[Chess Access]', e); } }, 80);
 })();

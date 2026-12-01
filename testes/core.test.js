@@ -113,9 +113,9 @@ t('only real time controls are taken as such', () => {
 });
 t('rating and its change', () => {
   const f = (n, d, l = 'pt') => X.falarRating(X.lerRating(n, d), C({ lingua: l }));
-  a.equal(f('628', '+228'), '628, mais 228'); a.equal(f('478', '-21'), '478, menos 21'); a.equal(f('478', '\u221221'), '478, menos 21');
+  a.equal(f('709', '+23'), '686 mais 23, agora 709'); a.equal(f('513', '-27'), '540 menos 27, agora 513'); a.equal(f('513', '\u221227'), '540 menos 27, agora 513');
   a.equal(f('(628)', ''), '628'); a.equal(f('628', '+0'), '628, sem mudança'); a.equal(f('', ''), '');
-  a.equal(f('628', '+228', 'en'), '628, plus 228'); a.equal(f('478', '-21', 'es'), '478, menos 21');
+  a.equal(f('709', '+23', 'en'), '686 plus 23, now 709'); a.equal(f('513', '-27', 'es'), '540 menos 27, ahora 513');
 });
 t('premoves', () => {
   const p = (s, fen, cor = 'w', l = 'en') => X.acharPremove(s, fen, cor, C({ letras: l }));
@@ -179,4 +179,12 @@ t('clean PGN', () => {
 t('no hints, engine or copying in the help of games and rush', () => {
   for (const k of ['bot', 'online', 'corrida']) for (const x of X.ajuda(k, C())) a.ok(!/^(hint|v|eval|best|lines|line 2|engine|fen|pgn|pgn full|load|free):/.test(x), k + ' ' + x);
   a.ok(X.ehMenu('/tournaments')); a.ok(X.ehMenu('/tournament/abc')); a.ok(!X.ehMenu('/play/arena/1'));
+});
+t('address of the review and analysis of a game', () => {
+  const p = X.paginaDaAnalise;
+  a.equal(p('/game/live/123', 'review'), '/analysis/game/live/123/review'); a.equal(p('/game/123', 'analysis'), '/analysis/game/live/123/analysis');
+  a.equal(p('/pt-BR/game/daily/9', 'review'), '/pt-BR/analysis/game/daily/9/review'); a.equal(p('/play/online', 'review'), null); a.equal(p('/play/arena/11', 'review'), null);
+});
+t('the coach is not in the help of games', () => {
+  for (const k of ['bot', 'online', 'problema', 'corrida']) a.ok(!X.ajuda(k, C()).some(x => x.startsWith('coach: ')), k);
 });

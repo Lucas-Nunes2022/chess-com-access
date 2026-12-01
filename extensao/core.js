@@ -198,22 +198,28 @@
     return m && m[2] !== 'computer' ? `${m[1] || ''}/game/${m[2]}/${m[3]}` : null;
   }
 
+  // The review and the analysis of a finished game have an address of their own.
+  function paginaDaAnalise(caminho, tela) {
+    const m = caminho.match(/^(\/[a-z]{2}(?:-[A-Z]{2})?)?\/game\/(?:(live|daily|computer)\/)?([\w-]+)\/?$/);
+    return m ? `${m[1] || ''}/analysis/game/${m[2] || 'live'}/${m[3]}/${tela}` : null;
+  }
+
   // Help by area. Entries are found by their command; "next#2" is the second "next" entry.
   const LANCES = ['e4', 'Nf3', 'e2e4', '00', '000', 'a8=Q'];
   const POS = ['m', 'p', 'p N', 'p n', 'p X', 'p x', 's e', 's 4', 'b', 'b e4'];
   const REVER = ['prev', 'next', 'first', 'end'];
   const AREAS = {
-    saguao: ['event', 'time 5+3', 'time 30s', 'time', 'play', 'casual', 'rated', 'cancel', 'rating'],
+    saguao: ['event', 'close', 'time 5+3', 'time 30s', 'time', 'play', 'casual', 'rated', 'cancel', 'rating'],
     escolha: ['play', 'bot', 'bot june', 'time', 'time 10', 'time 15+10', 'time 0', 'color w', 'color b', 'color r'],
     bot: [...LANCES, 'l', 'c', 'o', 't', ...POS, ...REVER, 'takeback', 'resign'],
     online: [...LANCES, 'premove', 'l', 'c', 'o', 'rating', 't', ...POS, ...REVER, 'cancel', 'draw', 'accept', 'decline', 'takeback', 'abort', 'resign'],
-    fim: ['r', 'rating', 'rematch', 'rematch swap', 'new', 'review', 'pgn', 'pgn full', 'fen', ...REVER, 'l', 'c', 'o', ...POS],
+    fim: ['r', 'rating', 'rematch', 'rematch swap', 'new', 'coach', 'review', 'analysis', 'pgn', 'pgn full', 'fen', ...REVER, 'l', 'c', 'o', ...POS],
     tema: ['theme', 'theme garfo', 'play'],
     problema: [...LANCES, 'hint', 'v', 'retry', 'next#2', 'l', 't', ...POS],
-    revisao: ['stats', 'errors', 'play', 'next#3', 'prev', 'first', 'end', 'l', 'r', ...POS, 'analysis', 'pgn', 'pgn full', 'fen', 'new'],
+    revisao: ['stats', 'errors', 'coach', 'play', 'next#3', 'prev', 'first', 'end', 'l', 'r', ...POS, 'analysis', 'pgn', 'pgn full', 'fen', 'new'],
     analise: ['eval', 'best', 'lines', 'line 2', 'errors', 'e4#2', 'main', 'engine', ...REVER, 'l', 'r', ...POS, 'review', 'pgn', 'pgn full', 'fen', 'new'],
     menu: ['play'],
-    arena: ['join', 'clock', 'standings', 'next#4', 'leave', 'r', 'l', ...POS, 'pgn', 'pgn full', 'fen'],
+    arena: ['join', 'clock', 'standings', 'next#4', 'leave', 'close', 'r', 'l', ...POS, 'pgn', 'pgn full', 'fen'],
     torneios: ['list', '1', 'play'],
     corridaInicio: ['rush 3', 'rush 5', 'rush survival', 'play', 'score'],
     corrida: [...LANCES, 'score', 'clock', 'l', ...POS, 'exit'],
@@ -314,7 +320,10 @@
   function falarRating(r, c) {
     const t = tx(c);
     if (!r) return '';
-    return r.valor + (r.dif === null ? '' : ', ' + (r.dif > 0 ? t.ratMais.replace('{0}', r.dif) : r.dif < 0 ? t.ratMenos.replace('{0}', -r.dif) : t.ratZero));
+    if (r.dif === null) return String(r.valor);
+    if (!r.dif) return `${r.valor}, ${t.ratZero}`;
+    // The site shows the new number next to the change: say the old one first, so it reads as a sum.
+    return `${r.valor - r.dif} ${(r.dif > 0 ? t.ratMais : t.ratMenos).replace('{0}', Math.abs(r.dif))}, ${t.ratAgora.replace('{0}', r.valor)}`;
   }
   const nomeLimpo = s => s.replace(/-bot$/i, '').normalize('NFD').replace(/[^\w ]/g, '').trim().toLowerCase();
   // Index of the name that best matches what was typed, or -1.
@@ -325,6 +334,6 @@
     return -1;
   }
 
-  const api = { pgnLimpo, ehMenu, ehEntrada, paginaDaPartida, classeDaCor, RUINS, AREAS, ajuda, falarNota, pseudo, acharPremove, lerRating, falarRating, ehRitmo, ritmo, tempo, acharNome, COLUNAS, tx, padrao, validar, lerFen, casa, coluna, descrever, rotuloCasa, falarSan, falarLance, uci, acharLance, pecasDaCor, lado, listarPecas, listarLinha, raio };
+  const api = { paginaDaAnalise, pgnLimpo, ehMenu, ehEntrada, paginaDaPartida, classeDaCor, RUINS, AREAS, ajuda, falarNota, pseudo, acharPremove, lerRating, falarRating, ehRitmo, ritmo, tempo, acharNome, COLUNAS, tx, padrao, validar, lerFen, casa, coluna, descrever, rotuloCasa, falarSan, falarLance, uci, acharLance, pecasDaCor, lado, listarPecas, listarLinha, raio };
   if (typeof module !== 'undefined') module.exports = api; else raiz.XA = api;
 })(typeof window !== 'undefined' ? window : globalThis);

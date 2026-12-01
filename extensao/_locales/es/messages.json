@@ -1,6 +1,6 @@
 {
   "name": {
-    "message": "chess.com access (no oficial)"
+    "message": "Chess Access (no oficial)"
   },
   "description": {
     "message": "Acceso no oficial a chess.com con lector de pantalla: escribe jugadas y escucha la partida. Sin motor."

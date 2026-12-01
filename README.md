@@ -1,4 +1,4 @@
-# chess.com access
+# Chess Access
 
 Unofficial browser extension that lets blind players play on chess.com with a screen reader (NVDA, JAWS, Narrator). Not affiliated with or endorsed by Chess.com.
 
@@ -32,7 +32,7 @@ It runs in the page (`"world": "MAIN"`) and uses two things:
 
 ## Status
 
-Early prototype, 0.9.3. Interface in Portuguese, Spanish and English. Pure logic has automated tests, and the interface was tested on a simulated board. On the real site, earlier versions were used with a screen reader in bot games and in complete online games, including promotion, clocks and the rating change. Still to be verified there with this version: premoves, engine lines and move classifications in the analysis, draw offers, rated puzzles, timed Rush, Battle, playing inside a tournament, the analysis lock between tabs, Spanish, and some of the settings.
+Early prototype, 0.10.0. Interface in Portuguese, Spanish and English. Pure logic has automated tests, and the interface was tested on a simulated board. On the real site, earlier versions were used with a screen reader in bot games and in complete online games, including promotion, clocks and the rating change. Premoves were also used there. Still to be verified there with this version: engine lines and move classifications in the analysis, draw offers, rated puzzles, timed Rush, Battle, playing inside a tournament, the analysis lock between tabs, Spanish, and some of the settings.
 
 ## Privacy
 
@@ -82,12 +82,14 @@ Extensão não oficial para pessoas cegas jogarem no chess.com com leitor de tel
 | `lang pt`, `lang es`, `lang en` | língua |
 | `back` | tela anterior; da análise ou revisão, volta à partida (não durante o jogo) |
 | `lobby` / `computer` / `puzzles` | saguão / bots / problemas (não durante o jogo) |
+| `coach` | o que o treinador do site escreveu (depois da partida) |
 | `pgn`, `pgn full`, `fen` | copia o PGN limpo / com relógios / a posição (depois da partida) |
 | `rush 3`, `rush 5`, `rush survival` | começa a corrida, na tela do Rush; `score`, `clock`, `exit` |
 | `free` | análise livre; `load` e um FEN ou PGN carrega (bloqueada durante partidas) |
 | `tournaments` | torneios; `list` lista e o número abre |
 | `join`, `standings`, `clock`, `next`, `leave` | dentro da arena: entrar, classificação, tempo, próxima partida, sair |
 | `notices`, `dismiss` | lê de novo / fecha os avisos do site, que também são lidos quando surgem |
+| `event`, `close` | volta à aba do torneio / fecha a aba |
 | `buttons`, `press 2` | lista e aperta botões do site (não durante o jogo) |
 | `challenge nome` | desafiar um usuário |
 | `home`, `profile`, `statistics`, `archive`, `friends`, `messages`, `settings` | páginas do site (não durante o jogo) |

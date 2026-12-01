@@ -34,7 +34,7 @@ def main():
     (ROOT / 'dist').mkdir(exist_ok=True)
     icon(300).save(ROOT / 'dist' / 'edge-logo-300.png')
     version = json.loads((EXT / 'manifest.json').read_text(encoding='utf-8'))['version']
-    out = ROOT / 'dist' / f'chess-com-access-{version}.zip'
+    out = ROOT / 'dist' / f'chess-access-{version}.zip'
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
         for f in sorted(p for p in EXT.rglob('*') if p.is_file()):
             z.write(f, f.relative_to(EXT).as_posix())

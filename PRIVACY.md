@@ -1,12 +1,12 @@
 # Privacy policy
 
-**chess.com access (unofficial)**. Last updated: December 1, 2026.
+**Chess Access (unofficial)**. Last updated: December 1, 2026.
 
 [Português](#português) | [Español](#español)
 
 ## English
 
-chess.com access is an unofficial browser extension that makes chess.com usable with a screen reader. It is not affiliated with Chess.com.
+Chess Access is an unofficial browser extension that makes chess.com usable with a screen reader. It is not affiliated with Chess.com.
 
 - **It does not collect, send, sell or share any data.** Its code makes no network requests and has no analytics, ads or trackers.
 - **What it reads:** on chess.com game, puzzle, tournament, review and analysis pages, it reads what is on the page (position, moves, clocks, player names, ratings and the site's own messages) to speak it to you. This stays in your browser and is not saved.
@@ -19,7 +19,7 @@ Questions: open an issue at https://github.com/Lucas-Nunes2022/chess-com-access/
 
 ## Português
 
-O chess.com access é uma extensão não oficial que torna o chess.com utilizável com leitor de tela. Não tem vínculo com o Chess.com.
+O Chess Access é uma extensão não oficial que torna o chess.com utilizável com leitor de tela. Não tem vínculo com o Chess.com.
 
 - **Não coleta, envia, vende nem compartilha dados.** O código não faz requisições de rede e não tem métricas, anúncios ou rastreadores.
 - **O que lê:** nas páginas de partida, problemas, torneios, revisão e análise, lê o que está na página (posição, lances, relógios, nomes, ratings e mensagens do site) para falar para você. Isso fica no seu navegador e não é salvo.
@@ -32,7 +32,7 @@ Dúvidas: abra uma issue em https://github.com/Lucas-Nunes2022/chess-com-access/
 
 ## Español
 
-chess.com access es una extensión no oficial que permite usar chess.com con un lector de pantalla. No tiene relación con Chess.com.
+Chess Access es una extensión no oficial que permite usar chess.com con un lector de pantalla. No tiene relación con Chess.com.
 
 - **No recopila, envía, vende ni comparte datos.** El código no hace peticiones de red y no tiene métricas, anuncios ni rastreadores.
 - **Qué lee:** en las páginas de partida, problemas, torneos, revisión y análisis, lee lo que está en la página (posición, jugadas, relojes, nombres, ratings y mensajes del sitio) para decírtelo. Eso queda en tu navegador y no se guarda.

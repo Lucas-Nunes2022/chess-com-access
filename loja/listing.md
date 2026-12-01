@@ -6,7 +6,7 @@ Privacy policy: https://github.com/Lucas-Nunes2022/chess-com-access/blob/main/PR
 
 ## English
 
-chess.com access lets blind people play on chess.com with a screen reader such as NVDA or JAWS.
+Chess Access lets blind people play on chess.com with a screen reader such as NVDA or JAWS.
 
 Type your move, like e4 or Nf3, press Enter, and hear your opponent's answer.
 
@@ -29,7 +29,7 @@ Important: this is an unofficial extension, not affiliated with or endorsed by C
 
 ## Português
 
-O chess.com access permite que pessoas cegas joguem no chess.com com leitor de tela, como NVDA ou JAWS.
+O Chess Access permite que pessoas cegas joguem no chess.com com leitor de tela, como NVDA ou JAWS.
 
 Digite o lance, como e4 ou Nf3, aperte Enter e ouça a resposta do oponente.
 
@@ -52,7 +52,7 @@ Importante: esta é uma extensão não oficial, sem vínculo com o Chess.com nem
 
 ## Español
 
-chess.com access permite que las personas ciegas jueguen en chess.com con un lector de pantalla, como NVDA o JAWS.
+Chess Access permite que las personas ciegas jueguen en chess.com con un lector de pantalla, como NVDA o JAWS.
 
 Escribe la jugada, como e4 o Nf3, pulsa Enter y escucha la respuesta del rival.
 
@@ -86,7 +86,7 @@ Data collected: None. Nothing is transmitted. Settings stay in the browser's loc
 ## Notes for the reviewer
 
 1. Open https://www.chess.com/play/computer (no account needed), choose a bot and press Play.
-2. A panel named "chess.com access" appears. Focus the field with Alt+Shift+M, type e4 and press Enter.
+2. A panel named "Chess Access" appears. Focus the field with Alt+Shift+M, type e4 and press Enter.
 3. The move is played and the moves are announced to the screen reader. Type p to hear the pieces and help for the list of commands.
 
 The extension runs in the page's main world because it reads the position from the page's board element.
