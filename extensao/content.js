@@ -4,7 +4,7 @@
   'use strict';
   if (window.__xaCarregado) return;
   window.__xaCarregado = true;
-  const VERSAO = '0.5.1';
+  const VERSAO = '0.5.2';
   const XA = window.XA, OPCOES = window.XAI.OPCOES, LINGUAS = window.XAI.T;
   // Puzzle Rush, Puzzle Battle and the free analysis board are deliberately left out.
   // Review pages are allowed only for games that have already ended.

@@ -32,7 +32,11 @@ It runs in the page (`"world": "MAIN"`) and uses two things:
 
 ## Status
 
-Early prototype, 0.5.1. Interface in Portuguese, Spanish and English. Pure logic has automated tests, and the interface was tested on a simulated board. On the real site, earlier versions were used with a screen reader in bot games and in one complete online game. Still to be verified there with this version: clocks in a live game, the review, draw offers, rated puzzles, promotion, Spanish, and some of the settings.
+Early prototype, 0.5.2. Interface in Portuguese, Spanish and English. Pure logic has automated tests, and the interface was tested on a simulated board. On the real site, earlier versions were used with a screen reader in bot games and in one complete online game. Still to be verified there with this version: clocks in a live game, the review, draw offers, rated puzzles, promotion, Spanish, and some of the settings.
+
+## Privacy
+
+No data is collected. See [PRIVACY.md](PRIVACY.md).
 
 ## License
 

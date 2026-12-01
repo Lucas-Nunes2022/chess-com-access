@@ -1,14 +1,32 @@
 {
   "manifest_version": 3,
-  "name": "chess.com access (unofficial)",
-  "version": "0.5.1",
-  "description": "Unofficial screen reader access: typed moves and spoken announcements in games and puzzles. No chess engine.",
+  "name": "__MSG_name__",
+  "short_name": "chess.com access",
+  "version": "0.5.2",
+  "description": "__MSG_description__",
+  "default_locale": "en",
+  "homepage_url": "https://github.com/Lucas-Nunes2022/chess-com-access",
+  "icons": {
+    "16": "icons/16.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
   "minimum_chrome_version": "111",
-  "content_scripts": [{
-    "matches": ["https://www.chess.com/*"],
-    "js": ["i18n.js", "core.js", "content.js"],
-    "css": ["painel.css"],
-    "run_at": "document_start",
-    "world": "MAIN"
-  }]
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.chess.com/*"
+      ],
+      "js": [
+        "i18n.js",
+        "core.js",
+        "content.js"
+      ],
+      "css": [
+        "painel.css"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ]
 }
