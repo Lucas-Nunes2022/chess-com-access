@@ -15,7 +15,8 @@ What you can do
 • Hear moves, clocks, ratings and results through your screen reader
 • Read the board as a table, or explore it with the keyboard
 • Ask where the pieces are, or what is on a file or rank
-• Play bots and people, solve puzzles, and go through the review of finished games
+• Play bots, people and friends (with a challenge link), solve puzzles, and go through the review of finished games
+• Watch tournament broadcasts, with each move spoken as it is played
 • Choose how squares are spoken: a4, anna 4 or alfa 4
 • Use it in English, Portuguese or Spanish
 
@@ -38,7 +39,8 @@ O que dá para fazer
 • Ouvir lances, relógios, ratings e resultados pelo leitor de tela
 • Ler o tabuleiro como tabela ou explorá-lo pelo teclado
 • Perguntar onde estão as peças ou o que há numa coluna ou fileira
-• Jogar contra bots e pessoas, resolver problemas e percorrer a revisão de partidas terminadas
+• Jogar contra bots, pessoas e amigos (com link de desafio), resolver problemas e percorrer a revisão de partidas terminadas
+• Assistir a transmissões de torneios, ouvindo cada lance na hora
 • Escolher como as casas são faladas: a4, ana 4 ou alfa 4
 • Usar em português, espanhol ou inglês
 
@@ -61,7 +63,8 @@ Qué puedes hacer
 • Escuchar jugadas, relojes, ratings y resultados con tu lector de pantalla
 • Leer el tablero como tabla o explorarlo con el teclado
 • Preguntar dónde están las piezas o qué hay en una columna o fila
-• Jugar contra bots y personas, resolver problemas y recorrer la revisión de partidas terminadas
+• Jugar contra bots, personas y amigos (con un enlace de desafío), resolver problemas y recorrer la revisión de partidas terminadas
+• Ver transmisiones de torneos, escuchando cada jugada al momento
 • Elegir cómo se dicen las casillas: a4, ana 4 o alfa 4
 • Usarla en español, portugués o inglés
 

@@ -32,7 +32,7 @@ It runs in the page (`"world": "MAIN"`) and uses two things:
 
 ## Status
 
-Early prototype, 0.11.0. Interface in Portuguese, Spanish and English. Pure logic has automated tests, and the interface was tested on a simulated board. On the real site, earlier versions were used with a screen reader in bot games and in complete online games, including promotion, clocks and the rating change. Premoves were also used there. Still to be verified there with this version: engine lines and move classifications in the analysis, draw offers, rated puzzles, timed Rush, Battle, playing inside a tournament, the analysis lock between tabs, Spanish, and some of the settings.
+Early prototype, 0.12.1. Interface in Portuguese, Spanish and English. Pure logic has automated tests, and the interface was tested on a simulated board. On the real site, earlier versions were used with a screen reader in bot games and in complete online games, including promotion, clocks and the rating change. Premoves were also used there. Watching a broadcast game was also used there. Still to be verified there with this version: engine lines and move classifications in the analysis, draw offers, rated puzzles, timed Rush, Battle, playing inside a tournament, joining through a challenge link, the analysis lock between tabs, Spanish, and some of the settings.
 
 ## Privacy
 
@@ -86,6 +86,7 @@ Extensão não oficial para pessoas cegas jogarem no chess.com com leitor de tel
 | `pgn`, `pgn full`, `fen` | copia o PGN limpo / com relógios / a posição (depois da partida) |
 | `rush 3`, `rush 5`, `rush survival` | começa a corrida, na tela do Rush; `score`, `clock`, `exit` |
 | `free` | análise livre; `load` e um FEN ou PGN carrega (bloqueada durante partidas) |
+| `watch` | transmissões; `list` lista eventos ou partidas e o número abre |
 | `tournaments` | torneios; `list` lista e o número abre |
 | `join`, `standings`, `clock`, `next`, `leave` | dentro da arena: entrar, classificação, tempo, próxima partida, sair |
 | `notices`, `dismiss` | lê de novo / fecha os avisos do site, que também são lidos quando surgem |

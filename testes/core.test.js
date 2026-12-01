@@ -163,11 +163,13 @@ t('back from the analysis goes to the game, and never during one', () => {
   for (const k of Object.keys(X.AREAS)) a.equal(X.ajuda(k, C()).some(x => x.startsWith('back: ')), !['bot', 'online', 'busca', 'corrida'].includes(k), k);
 });
 t('menu pages', () => {
-  for (const c of ['/', '/home', '/pt-BR/home', '/pt', '/play', '/puzzles', '/settings', '/settings/themes', '/member/x', '/member/x/stats', '/stats/x', '/friends', '/messages/News', '/games/archive']) a.ok(X.ehMenu(c), c);
-  // Game pages, rush, battle and the free analysis are never the menu.
-  for (const c of ['/play/online', '/play/computer', '/play/computer/Zach-BOT', '/game/live/1', '/puzzles/learning', '/puzzles/rated', '/puzzles/rush', '/puzzles/battle', '/analysis', '/analysis/game/live/1/review', '/daily', '/register', '/login']) a.ok(!X.ehMenu(c), c);
+  for (const c of ['/', '/home', '/pt-BR/home', '/pt', '/play', '/puzzles', '/settings', '/settings/themes', '/member/x', '/stats/x', '/friends', '/messages/News', '/games/archive', '/daily', '/live', '/events', '/events/info/x/games', '/pt/events/x', '/watch', '/play/friend', '/play/coach', '/lessons/x', '/news', '/puzzles/problem/1']) a.ok(X.ehMenu(c), c);
+  // Pages with a board of their own and sign-in pages are never the menu.
+  for (const c of ['/play/online', '/play/online/new', '/play/computer', '/play/computer/Zach-BOT', '/play/arena/1', '/game/live/1', '/pt/game/1', '/puzzles/learning', '/puzzles/rated', '/puzzles/rush', '/puzzles/battle', '/analysis', '/analysis/game/live/1/review', '/live/game/1', '/events/2026-x-masters/06/Adams_M-Mc_Shane', '/pt/events/x/1/a-b', '/register', '/login', '/login_and_go']) a.ok(!X.ehMenu(c), c);
   for (const c of ['/', '/home', '/play', '/es/home']) a.ok(X.ehEntrada(c), c);
   for (const c of ['/settings', '/member/x', '/puzzles']) a.ok(!X.ehEntrada(c), c);
+  for (const c of ['/play/friend', '/play/abc', '/live', '/challenge/x', '/pt/play/x']) a.ok(X.podeTerJogo(c), c);
+  for (const c of ['/play/coach', '/play/computer', '/lessons/x', '/member/x', '/puzzles', '/analysis', '/']) a.ok(!X.podeTerJogo(c), c);
 });
 t('clean PGN', () => {
   const p = X.pgnLimpo({ Event: 'Live Chess', White: 'A "x"', Black: 'B', Result: '0-1', ECO: 'A00' }, ['g3', 'g6', 'Bg2']);
@@ -193,4 +195,12 @@ t('challenge link and end reason', () => {
   for (const s of ['Link do Desafio', 'https://evil.com/play/x', 'https://link.chess.com.evil.com/play/x', 'https://link.chess.com/play/', 'javascript:alert(1)', '']) a.equal(X.linkDesafio(s), '', s);
   a.ok(X.motivoValido('Fulano venceu por xeque-mate')); a.ok(X.motivoValido('Fulano won by resignation'));
   for (const s of ['não terminada', 'unterminated', 'no terminada', '']) a.ok(!X.motivoValido(s), s);
+});
+t('broadcast games', () => {
+  a.deepEqual(X.partidaEvento('/events/2026-london-masters/06/Maroroa_Jones_Gawain-Samunenkov_Ihor'), { rodada: '6', nomes: 'Maroroa Jones Gawain - Samunenkov Ihor' });
+  a.equal(X.partidaEvento('/pt/events/x/10/a_b-c').rodada, '10');
+  for (const c of ['/events', '/events/info/x/games', '/events/x', '/events/info/x', '/game/live/1']) a.equal(X.partidaEvento(c), null, c);
+  a.equal(X.paginaDaAnalise('/live/game/123', 'review'), '/analysis/game/live/123/review');
+  for (const k of ['assistir', 'assistida']) for (const x of X.ajuda(k, C())) a.ok(!/^(rematch|rematch swap|new|rating|coach|takeback|resign):/.test(x), k + x);
+  for (const x of X.ajuda('assistir', C())) a.ok(!/^(resign|draw|takeback|premove|play|time|link):/.test(x), x);
 });

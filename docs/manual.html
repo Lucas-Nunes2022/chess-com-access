@@ -26,7 +26,7 @@ code,kbd{background:var(--caixa);padding:.1rem .35rem;border-radius:.25rem;font:
 <a class="pular" href="#conteudo">Ir para o conteúdo</a>
 <header>
 <h1>Manual do Chess Access</h1>
-<p>Versão 0.11. O Chess Access é uma extensão gratuita para jogar no chess.com com leitor de tela. Você digita o lance, e o leitor fala a resposta.</p>
+<p>Versão 0.12. O Chess Access é uma extensão gratuita para jogar no chess.com com leitor de tela. Você digita o lance, e o leitor fala a resposta.</p>
 </header>
 
 <nav aria-labelledby="indice">
@@ -46,6 +46,7 @@ code,kbd{background:var(--caixa);padding:.1rem .35rem;border-radius:.25rem;font:
 <li><a href="#problemas">Problemas</a></li>
 <li><a href="#corrida">Corrida e Batalha de problemas</a></li>
 <li><a href="#torneios">Torneios</a></li>
+<li><a href="#assistir">Assistindo partidas e transmissões</a></li>
 <li><a href="#livre">Análise livre</a></li>
 <li><a href="#navegar">Andando pelo site</a></li>
 <li><a href="#avisos">Avisos e botões do site</a></li>
@@ -77,7 +78,19 @@ code,kbd{background:var(--caixa);padding:.1rem .35rem;border-radius:.25rem;font:
 <li>Na janela que aparece, confirme em <strong>Adicionar extensão</strong>.</li>
 <li>Abra <a href="https://www.chess.com/home">chess.com</a>. Se a página já estava aberta, aperte <kbd>F5</kbd>.</li>
 </ol>
-<p>Deu certo se você ouvir: <q>Chess Access versão 0.11.0 pronto</q>.</p>
+<h3>Instalar pelo zip, para testar</h3>
+<p>Se você recebeu um arquivo zip em vez do link da loja:</p>
+<ol>
+<li>Extraia o zip em um lugar fixo, como a pasta Documentos. Você não precisa abrir os arquivos, mas, se apagar ou mudar a pasta de lugar, a extensão para.</li>
+<li>No Chrome, digite <code>chrome://extensions</code> na barra de endereço e aperte <kbd>Enter</kbd>. No Edge, <code>edge://extensions</code>.</li>
+<li>Procure <strong>Modo do desenvolvedor</strong> e ligue com <kbd>Espaço</kbd>.</li>
+<li>Ative <strong>Carregar sem compactação</strong> (no Edge pode ser <strong>Carregar sem pacote</strong>).</li>
+<li>Escolha a pasta extraída, a que tem o arquivo <code>manifest.json</code> dentro, e confirme em <strong>Selecionar pasta</strong>.</li>
+<li>Abra o chess.com. Se já estava aberto, aperte <kbd>F5</kbd>.</li>
+</ol>
+<p>Para <strong>atualizar</strong>, troque os arquivos da pasta pelos novos, ative <strong>Recarregar</strong> no Chess Access, na tela de extensões, e aperte <kbd>F5</kbd> no chess.com. Antes de instalar pela loja, <strong>remova</strong> esta, para não ficarem duas.</p>
+<h3>Como saber se deu certo</h3>
+<p>Deu certo se você ouvir: <q>Chess Access versão 0.12.1 pronto</q>.</p>
 
 <h2 id="conhecer">3. Conhecendo a extensão</h2>
 <p>A extensão coloca um <strong>campo de texto</strong> no começo da página. É nele que você digita tudo: lances e comandos. Depois de digitar, aperte <kbd>Enter</kbd>.</p>
@@ -407,7 +420,31 @@ code,kbd{background:var(--caixa);padding:.1rem .35rem;border-radius:.25rem;font:
 </table>
 <p>Jogar dentro de torneio ainda não foi testado. Se <code>next</code> não achar o botão, use <code>buttons</code>.</p>
 
-<h2 id="livre">15. Análise livre</h2>
+<h2 id="assistir">15. Assistindo partidas e transmissões</h2>
+<p>O chess.com transmite torneios de grandes mestres, e a extensão fala os lances na hora em que são jogados.</p>
+<ol>
+<li>Digite <code>watch</code>. Abre a página dos eventos.</li>
+<li>Digite <code>list</code> para ouvir os eventos, com número, e depois o número.</li>
+<li>Dentro do evento, digite <code>list</code> de novo para ouvir as partidas. Fala os jogadores, a rodada e se está em andamento.</li>
+<li>Digite o número da partida. Você ouve os nomes, o último lance e de quem é a vez. A partir daí, cada lance novo é anunciado sozinho, com o número.</li>
+</ol>
+<p>Se você abrir o link de uma partida de outras pessoas, funciona do mesmo jeito.</p>
+<table>
+<caption>Comandos ao assistir</caption>
+<thead><tr><th scope="col">Digite</th><th scope="col">O que faz</th></tr></thead>
+<tbody>
+<tr><td><code>l</code></td><td>Último lance.</td></tr>
+<tr><td><code>c</code></td><td>O relógio de cada jogador, pelo nome.</td></tr>
+<tr><td><code>o</code></td><td>Os dois jogadores.</td></tr>
+<tr><td><code>t</code></td><td>De quem é a vez.</td></tr>
+<tr><td><code>p</code>, <code>s</code>, <code>b</code></td><td>Peças, colunas e tabuleiro, como na partida.</td></tr>
+<tr><td><code>prev</code>, <code>next</code>, <code>end</code></td><td>Revê os lances e volta ao atual.</td></tr>
+<tr><td><code>eval</code>, <code>best</code>, <code>lines</code></td><td>O que a engine do site mostra na transmissão. Bloqueado se você tiver uma partida sua em andamento.</td></tr>
+<tr><td><code>pgn</code></td><td>Copia a partida.</td></tr>
+</tbody>
+</table>
+
+<h2 id="livre">16. Análise livre</h2>
 <p>Um tabuleiro para estudar. Digite <code>free</code>. Fica bloqueada enquanto você tiver uma partida em andamento no navegador.</p>
 <table>
 <caption>Comandos da análise livre, além dos da análise</caption>
@@ -419,7 +456,7 @@ code,kbd{background:var(--caixa);padding:.1rem .35rem;border-radius:.25rem;font:
 </tbody>
 </table>
 
-<h2 id="navegar">16. Andando pelo site</h2>
+<h2 id="navegar">17. Andando pelo site</h2>
 <p>Funcionam em qualquer tela, menos no meio de uma partida. Procurando adversário, use <code>cancel</code> antes.</p>
 <table>
 <caption>Comandos para trocar de página</caption>
@@ -432,6 +469,7 @@ code,kbd{background:var(--caixa);padding:.1rem .35rem;border-radius:.25rem;font:
 <tr><td><code>puzzles</code></td><td>Problemas.</td></tr>
 <tr><td><code>rush</code> e <code>battle</code></td><td>Corrida e Batalha.</td></tr>
 <tr><td><code>tournaments</code></td><td>Torneios.</td></tr>
+<tr><td><code>watch</code></td><td>Transmissões de torneios.</td></tr>
 <tr><td><code>free</code></td><td>Análise livre.</td></tr>
 <tr><td><code>profile</code></td><td>Seu perfil.</td></tr>
 <tr><td><code>statistics</code></td><td>Suas estatísticas.</td></tr>
@@ -442,7 +480,7 @@ code,kbd{background:var(--caixa);padding:.1rem .35rem;border-radius:.25rem;font:
 </tbody>
 </table>
 
-<h2 id="avisos">17. Avisos e botões do site</h2>
+<h2 id="avisos">18. Avisos e botões do site</h2>
 <p>Os avisos que o site mostra no canto da tela são lidos sozinhos. Durante a partida, desafios de outras pessoas ficam em silêncio.</p>
 <table>
 <caption>Avisos e botões</caption>
@@ -455,7 +493,7 @@ code,kbd{background:var(--caixa);padding:.1rem .35rem;border-radius:.25rem;font:
 </tbody>
 </table>
 
-<h2 id="config">18. Configurações</h2>
+<h2 id="config">19. Configurações</h2>
 <p>Digite <code>config</code>. Ande com <kbd>Tab</kbd> e mude com as setas. As mudanças são salvas na hora.</p>
 <table>
 <caption>O que dá para mudar</caption>
@@ -473,9 +511,11 @@ code,kbd{background:var(--caixa);padding:.1rem .35rem;border-radius:.25rem;font:
 </tbody>
 </table>
 
-<h2 id="duvidas">19. Dúvidas e problemas comuns</h2>
+<h2 id="duvidas">20. Dúvidas e problemas comuns</h2>
 <h3>Não ouvi nada ao abrir o site</h3>
 <p>Aperte <kbd>F5</kbd>. Confira se a extensão está ativada e se você está em <strong>www.chess.com</strong>.</p>
+<h3>Abri um link de partida ou de desafio</h3>
+<p>A extensão aparece também nessas páginas. Se for preciso aceitar, digite <code>accept</code>. Se não der certo, <code>buttons</code> lista os botões da página, e <code>press</code> com o número aperta.</p>
 <h3>O que eu digito não vai para o campo</h3>
 <p>Aperte <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>M</kbd>. Se ainda não for, aperte <kbd>NVDA</kbd> + <kbd>Espaço</kbd> para entrar no modo de foco.</p>
 <h3>Ele fala "Lance ilegal"</h3>
@@ -491,7 +531,7 @@ code,kbd{background:var(--caixa);padding:.1rem .35rem;border-radius:.25rem;font:
 <h3>Parou de funcionar de repente</h3>
 <p>O chess.com muda de vez em quando, e a extensão pode precisar de atualização. Avise em <a href="https://github.com/Lucas-Nunes2022/chess-com-access/issues">github.com/Lucas-Nunes2022/chess-com-access/issues</a>.</p>
 
-<h2 id="privacidade">20. Privacidade e licença</h2>
+<h2 id="privacidade">21. Privacidade e licença</h2>
 <p>A extensão não coleta nem envia nenhum dado seu. Ela guarda só as suas configurações, no seu navegador. Leia a <a href="privacidade.html">política de privacidade</a>.</p>
 <p>É software livre, sob a licença AGPL, versão 3 ou posterior, sem garantia. O código está em <a href="https://github.com/Lucas-Nunes2022/chess-com-access">github.com/Lucas-Nunes2022/chess-com-access</a>.</p>
 <p>Copyright 2026 Lucas Nunes Costa. Chess.com é marca do seu dono e não tem vínculo com esta extensão.</p>

@@ -4,7 +4,7 @@
   'use strict';
   if (window.__xaCarregado) return;
   window.__xaCarregado = true;
-  const VERSAO = '0.11.0';
+  const VERSAO = '0.12.1';
   const XA = window.XA, OPCOES = window.XAI.OPCOES, LINGUAS = window.XAI.T;
   // Review pages are allowed only for games that have already ended. No analysis of any kind is
   // available while the player has a game in progress in any tab of this browser (see the lock below).
@@ -23,10 +23,20 @@
   const emAnalise = () => emLivre() || emRevisao() && (/\/analysis\/?$/.test(location.pathname) || (!!document.querySelector('.engine-lines-with-options-component') && !document.querySelector('.move-feedback-box-component')));
   const revisaoLiberada = () => emRevisao() && !jogoAberto && (emLivre() || ['1-0', '0-1', '1/2-1/2'].includes(document.querySelector('wc-chess-board')?.game?.getResult?.()));
   const emProblema = () => /^\/([a-z]{2}(-[A-Z]{2})?\/)?puzzles\/(learning|rated)\b/.test(location.pathname);
-  const emOnline = () => /^\/([a-z]{2}(-[A-Z]{2})?\/)?(play\/(online|arena|tournament)|game)\b/.test(location.pathname);
-  const emMenu = () => XA.ehMenu(location.pathname) || (emRevisao() && jogoAberto && travaVista);
+  // A game may also start on the page a shared link leads to.
+  function jogoNoLink() {
+    if (!XA.podeTerJogo(location.pathname)) return false;
+    const g = document.querySelector('wc-chess-board')?.game;
+    return g?.getMode?.().name === 'playing' && !!g.getPlayingAs?.() && !!document.getElementById('board-layout-player-bottom');
+  }
+  const emEvento = () => !!XA.partidaEvento(location.pathname);
+  const emEventos = () => /^\/(events|watch)(\/|$)/.test(semLingua()) && !emEvento();
+  const emOnline = () => (jogoLink && jogoLink === location.pathname) || /^\/([a-z]{2}(-[A-Z]{2})?\/)?(play\/(online|arena|tournament)|game|live\/game)\b/.test(location.pathname);
+  // Also when a game page has no board yet (accepting a challenge, for instance).
+  const emMenu = () => (XA.ehMenu(location.pathname) && !(jogoLink && jogoLink === location.pathname)) || semTabuleiro || (emRevisao() && jogoAberto && travaVista);
   // Lock: a tab with a game in progress holds a browser lock, released by itself if the tab closes.
   // Unknown counts as locked.
+  let jogoLink = '', semTabuleiro = false, semTabDesde = 0;
   let jogoAberto = true, travaVista = false, soltarTrava = null, pedindoTrava = false;
   function segurarTrava(sim) {
     if (sim && !soltarTrava && !pedindoTrava) {
@@ -38,13 +48,13 @@
     try { const q = await navigator.locks.query(); jogoAberto = (q.held || []).some(l => l.name === 'xa-jogo'); } catch { jogoAberto = !!navigator.locks; }
     travaVista = true;
   }
-  const permitido = () => emCorrida() || revisaoLiberada() || emProblema() || emOnline() || /^\/([a-z]{2}(-[A-Z]{2})?\/)?play\/computer\b/.test(location.pathname);
+  const permitido = () => emEvento() || emCorrida() || revisaoLiberada() || emProblema() || emOnline() || /^\/([a-z]{2}(-[A-Z]{2})?\/)?play\/computer\b/.test(location.pathname);
 
   let cfg = null, vivas = [], vez = 0, fila = [], tFila = 0;
   let painel, campo, log, tab, tabela, partes = {}, botoes = {}, celulas = {};
   let casaFoco = 'e4', origem = null, virado = null, ocupado = false, desistir = 0;
   let sans = [], fenVisto = '', eraJogo = false, eraEscolha = false, trocando = false, tempoUsado = '', saudou = false, minhaCor = 0, ultimaCorMontada = 0;
-  let P = { e: '', fen: '', base: 0, sans: [] }, eraProblema = false, tentandoDeNovo = false, pedindoEmpate = 0, eraSaguao = false, eraRevisao = '', passoAtual = 0, premove = null, sujeira = null, paginaVista = '', pedido = '', tTrava = 0, K = { fase: '', certos: 0, erros: 0, sans: [], chave: '' }, focoNoCampo = false, perdeuEm = 0, tAvisos = 0, avisosVistos = [], ultimoAviso = 0, ultimoPedido = 0, avisosFalados = new Map(), saindo = 0, pendente = { chave: '', em: 0 }, eraArena = '', tArena = 0, querSaguao = null, querRevisao = null, lancando = false, botoesListados = [], ratingInicial = 0, eraPers = false, areaVista = '', partida = [], classes = [];
+  let P = { e: '', fen: '', base: 0, sans: [] }, eraProblema = false, tentandoDeNovo = false, pedindoEmpate = 0, eraSaguao = false, eraRevisao = '', passoAtual = 0, premove = null, sujeira = null, paginaVista = '', pedido = '', tTrava = 0, K = { fase: '', certos: 0, erros: 0, sans: [], chave: '' }, focoNoCampo = false, perdeuEm = 0, tAvisos = 0, avisosVistos = [], ultimoAviso = 0, ultimoPedido = 0, avisosFalados = new Map(), saindo = 0, pendente = { chave: '', em: 0 }, eraArena = '', tArena = 0, A = { onde: '', n: 0 }, querSaguao = null, querRevisao = null, lancando = false, botoesListados = [], ratingInicial = 0, eraPers = false, areaVista = '', partida = [], classes = [];
   let varre = { chave: '', i: -1 }, tRever = 0, tResumo = 0;
 
   const t = () => XA.tx(cfg);
@@ -84,7 +94,10 @@
   const achar = re => botoesSite().find(b => re.test(rotuloDe(b)));
 
   // The bot selection screen also reports "playing", with no moves, hence the extra checks.
+  // Somebody else's game, in a broadcast or through its address.
+  const assistindo = g => !!g && (emEvento() || emOnline()) && /observing/.test(g.getMode?.().name || '') && !g.getPlayingAs?.() && (g.getResult?.() || '*') === '*' && !noSaguao(g) && !emArena() && (emEvento() || /\/game\//.test(location.pathname));
   function jogando(g) {
+    if (emEvento()) return false;
     if (emCorrida()) return !!g && g.getMode?.().name === 'playing' && !!g.getPlayingAs?.();
     if (emRevisao()) return false;
     if (emProblema()) return estadoP(g) === 'jogar';
@@ -272,12 +285,13 @@
   // During the game, always the last move played. Afterwards, the move being shown.
   function lanceDoL() {
     const g = G(), l = linhaAtual(g);
-    return jogando(g) || g.isAtEndOfLine() ? g.getLastMove?.() : l[l.length - 1];
+    return jogando(g) || assistindo(g) || g.isAtEndOfLine() ? g.getLastMove?.() : l[l.length - 1];
   }
   const ultimo = () => { const l = lanceDoL(); return l ? XA.falarLance(l, cfg) : t().comeco; };
 
   function situacao() {
     const g = G();
+    if (assistindo(g)) return fmt(t().asVez, (vezDe(g) === 1 ? t().brancas : t().pretas).toLowerCase());
     if (emCorrida()) return jogando(g) && vezDe(g) === g.getPlayingAs() ? fmt(t().cVez, g.getPlayingAs() === 1 ? t().brancas : t().pretas) : textoPontos();
     if (emProblema()) {
       const e = estadoP(g);
@@ -291,7 +305,20 @@
 
   // Searches inside the player's own area: a selector list must not leak to the rest of the page.
   const areaTexto = (lado, seletor) => [...(document.getElementById('board-layout-player-' + lado)?.querySelectorAll(seletor) || [])].map(e => e.innerText.trim()).filter(Boolean)[0] || '';
+  // While watching there is no "you": White and Black, by name.
+  // A finished game the player did not take part in: a broadcast, or a link to somebody else's game.
+  function terminadaDeOutros(g) {
+    if (!g || assistindo(g) || (g.getResult?.() || '*') === '*' || emRevisao() || emProblema() || emCorrida()) return false;
+    if (emEvento()) return true;
+    if (!emOnline() || !/\/game\//.test(location.pathname) || minhaCor) return false;
+    const eu = meuNome(), nomes = ['top', 'bottom'].map(l => areaTexto(l, '[class*="username"]').toLowerCase());
+    return !!eu && nomes.every(Boolean) && !nomes.includes(eu);
+  }
+  const ladoDe = cor => (cor === 'w') === !G()?.getOptions?.().flipped ? 'bottom' : 'top';
+  const nomeDe = cor => areaTexto(ladoDe(cor), '.player-name-name') || areaTexto(ladoDe(cor), '[class*="username"]') || (cor === 'w' ? t().brancas : t().pretas);
+  const relogioDe = cor => (areaTexto(ladoDe(cor), '.clock-value, .move-time-content, [class*="clock-time"]').match(/\d+(:\d+)+([.,]\d)?/) || ['-'])[0];
   function relogios() {
+    if (assistindo(G()) || terminadaDeOutros(G())) return ['w', 'b'].map(k => fmt(t().asClk, nomeDe(k), relogioDe(k))).join('. ');
     const ler = l => (areaTexto(l, '.move-time-content, [class*="clock-time"]').match(/\d+(:\d+)+([.,]\d)?/) || [''])[0];
     const eu = ler('bottom'), ele = ler('top');
     return eu || ele ? `${t().eu} ${eu || '-'}. ${t().ele} ${ele || '-'}` : t().semRelogio;
@@ -359,6 +386,8 @@
     if (a === 'saguao') return [personalizado() ? t().locais.person : local, textoDesafio()].filter(Boolean).join('. ');
     if (a === 'escolha') { const tempo = texto1(botaoTempo().find(selecionado)); return [local, botAtual(), tempo].filter(Boolean).join('. '); }
     if (a === 'online' || a === 'bot') return `${local}, ${oponente()}. ${situacao()}`;
+    if (a === 'assistida') return `${local}: ${nomeDe('w')}, ${nomeDe('b')}. ${resultado()}`;
+    if (a === 'assistir') return `${local}: ${nomeDe('w')}, ${nomeDe('b')}. ${situacao()}`;
     if (a === 'arena') return [local, textoArena()].filter(Boolean).join('. ');
     if (a === 'livre' || a === 'corridaInicio') return local;
     if (a === 'corrida') return `${local}. ${textoPontos()}`;
@@ -366,13 +395,16 @@
     return a === 'fora' || a === 'tema' ? local : `${local}. ${situacao()}`;
   }
   // Where the player is now: decides what the help shows.
+  const paginaConhecida = c => /^\/(home|play|puzzles|friends|settings(\/.*)?|events(\/.*)?|messages(\/.*)?|member\/[^/]+(\/.*)?|stats(\/.*)?|games\/archive(\/.*)?|tournaments(\/.*)?|tournament\/.+)?\/?$/.test(c.replace(/^\/[a-z]{2}(-[A-Z]{2})?(?=\/|$)/, '') || '/');
   function nomePagina() {
     const c = location.pathname, x = t().paginas;
     if (emRevisao()) return t().aBloq;
-    const nome = /\/tournament/.test(c) ? x.tournaments : /\/member\//.test(c) ? x.profile : /\/stats/.test(c) ? x.statistics : /\/settings/.test(c) ? x.settings : /\/friends/.test(c) ? x.friends : /\/messages/.test(c) ? x.messages : /\/archive/.test(c) ? x.archive : /\/puzzles/.test(c) ? t().navProblemas : /\/play/.test(c) ? t().locais.menu : x.home;
+    if (semTabuleiro || (XA.ehMenu(c) && !paginaConhecida(c))) return document.title.replace(/\s*[-|–]\s*Chess\.com.*$/i, '').trim().slice(0, 80) || c;
+    const nome = /\/events/.test(c) ? x.events : /\/tournament/.test(c) ? x.tournaments : /\/member\//.test(c) ? x.profile : /\/stats/.test(c) ? x.statistics : /\/settings/.test(c) ? x.settings : /\/friends/.test(c) ? x.friends : /\/messages/.test(c) ? x.messages : /\/archive/.test(c) ? x.archive : /\/puzzles/.test(c) ? t().navProblemas : /\/play/.test(c) ? t().locais.menu : x.home;
     return nome[0].toUpperCase() + nome.slice(1);
   }
   function area() {
+    if (emMenu() && emEventos()) return 'eventos';
     if (emMenu()) return emTorneios() ? 'torneios' : 'menu';
     if (emCorrida()) return jogando(g) || corridaRodando() ? 'corrida' : 'corridaInicio';
     const g = G();
@@ -381,6 +413,8 @@
     if (emRevisao()) return emAnalise() ? 'analise' : 'revisao';
     if (emProblema()) return estadoP(g) === 'fora' ? 'tema' : 'problema';
     if (jogando(g)) return emOnline() ? 'online' : 'bot';
+    if (assistindo(g)) return 'assistir';
+    if (terminadaDeOutros(g)) return 'assistida';
     if (emArena()) return 'arena';
     if (!emOnline() && noEscolher()) return 'escolha';
     if (noSaguao(g)) return 'saguao';
@@ -529,6 +563,8 @@
   }
   const podeRepetirAqui = g => emProblema() && podeRepetir(g);
   function minhaVez(g) {
+    if (assistindo(g)) { falar(t().asSo); return false; }
+    if (terminadaDeOutros(g)) { falar(resultado()); return false; }
     if (emCorrida()) { if (jogando(g) && vezDe(g) === g.getPlayingAs()) return true; falar(situacao()); return false; }
     if (podeRepetirAqui(g)) return true;
     if (emProblema() && estadoP(g) !== 'jogar') { falar(situacao()); return false; }
@@ -1073,6 +1109,7 @@
       return ir(`${raiz}/${c === 'profile' ? 'member' : 'stats'}/${nome}`, t().paginas[c]);
     }
     if (c === 'challenge') return /^[\w-]{2,40}$/.test(arg || '') ? ir(`${raiz}/play/${arg}`, arg) : falar(t().desafiar);
+    if (c === 'watch') return ir('/events', t().paginas.events);
     const PAG = { tournaments: '/tournaments', rush: '/puzzles/rush', battle: '/puzzles/battle', free: '/analysis', home: '/home', settings: '/settings', archive: '/games/archive', friends: '/friends', messages: '/messages' };
     if (PAG[c]) return ir(raiz + PAG[c], t().paginas[c]);
     if ((c === 'lobby' || c === 'play') && emArena() && abaNova()) { falar(fmt(t().navIndo, t().locais.saguao)); abaNova().click(); return; }
@@ -1302,13 +1339,14 @@
     }
     return false;
   }
-  const NAVEGA = { tournaments: 'tournaments', rush: 'rush', battle: 'battle', free: 'free', back: 'back', lobby: 'lobby', computer: 'computer', puzzles: 'puzzles', home: 'home', profile: 'profile', perfil: 'profile', settings: 'settings', statistics: 'statistics', archive: 'archive', friends: 'friends', amigos: 'friends', messages: 'messages' };
+  const NAVEGA = { watch: 'watch', events: 'watch', tournaments: 'tournaments', rush: 'rush', battle: 'battle', free: 'free', back: 'back', lobby: 'lobby', computer: 'computer', puzzles: 'puzzles', home: 'home', profile: 'profile', perfil: 'profile', settings: 'settings', statistics: 'statistics', archive: 'archive', friends: 'friends', amigos: 'friends', messages: 'messages' };
   function comandoMenu(s) {
     const [c0, a] = s.split(/\s+/), c = c0.toLowerCase();
     if (!a && (c === 'notices' || c === 'dismiss')) return comandoAviso(c);
     if (!a && (c === 'accept' || c === 'decline')) return void clicarBotao(c === 'accept' ? RE.aceitar : RE.recusar);
     if (c === 'buttons' || (c === 'press' && a)) return comandoBotoes(c, a);
     if (emTorneios() && !a && comandoTorneio(c)) return;
+    if (emEventos() && !a && comandoEvento(c)) return;
     if (c === 'challenge' || c === 'friend') return navegar('challenge', a);
     if (!a && c === 'link') return falar(t().oSoSaguao);
     if (!a && (c === 'play' || c === 'online')) return navegar('play');
@@ -1353,6 +1391,11 @@
     if (so && c === 'link' && !noSaguao(g)) return falar(jogando(g) ? t().navJogo : t().oSoSaguao);
     if (emLivre() && c === 'load') return carregar(s.slice(c0.length).trim());
     if (emLivre() && so && c === 'new') { achar(/^(nova an.lise|nuevo an.lisis|new analysis)/i)?.click(); return falar(t().lInicio); }
+    if (assistindo(g) || terminadaDeOutros(g)) {
+      if (['coach', 'rating', 'revanche', 'revancha', 'friend', 'event', 'close', 'join', 'accept', 'decline', 'resign', 'desistir', 'abandonar', 'draw', 'takeback', 'voltar', 'deshacer', 'abort', 'new', 'rematch', 'time', 'play', 'link', 'cancel', 'casual', 'rated'].includes(c)) return falar(t().asNaoServe);
+      // The site shows its engine in broadcasts. Not while the player has a game of their own.
+      if (emEvento() && ['eval', 'best', 'lines', 'line', 'engine'].includes(c)) return jogoAberto ? falar(t().aBloq) : void comandoAnalise(c, a);
+    }
     if (so && Object.hasOwn(NAVEGA, c)) return navegar(NAVEGA[c]);
     // After a game, "play" goes to the lobby.
     if (so && c === 'play' && ['fim', 'fora'].includes(area())) return navegar('lobby');
@@ -1387,7 +1430,9 @@
     if (so) switch (c) {
       case 'l': case 'last': return falar(ultimo());
       case 'c': case 'clock': return falar(relogios());
-      case 'o': return falar(oponente());
+      case 'o':
+        if (assistindo(g) || terminadaDeOutros(g)) return falar(['w', 'b'].map(k => `${k === 'w' ? t().brancas : t().pretas}: ${nomeDe(k)} ${(document.getElementById('board-layout-player-' + ladoDe(k))?.innerText.match(/\b[1-3]\d{3}\b|\b\d{3}\b(?!:)/) || [''])[0]}`.trim()).join('. '));
+        return falar(oponente());
       case 'rating': return falar(textoRatings());
       case 'm': case 'moves': return falar((g.getHistorySANs() || []).map((x, i, h) => XA.falarLance({ san: x }, cfg) + (emRevisao() && h.length === partida.length && nomeClasse(i) ? ': ' + nomeClasse(i) : '')).join('; ') || t().semLances);
       case 't': return falar(situacao());
@@ -1477,6 +1522,63 @@
   }
   for (const tipo of ['keydown', 'keypress', 'keyup']) window.addEventListener(tipo, teclado, true);
 
+  function vigiarAssistir(g) {
+    const ve = assistindo(g), onde = location.pathname;
+    if (!ve && A.onde !== onde) {
+      // Opened when it was already over.
+      if (terminadaDeOutros(g)) { if (A.fim !== onde) { A = { onde: '', n: 0, fim: onde }; falar(fmt(t().asFim, nomeDe('w'), nomeDe('b'), resultado())); motivoDoFim(); if (cfg.foco === 'sim') campo.focus(); } }
+      else A = { onde: '', n: 0 };
+      return;
+    }
+    const h = (g.getHistorySANs() || []).slice();
+    if (ve && A.onde !== onde) {
+      // The moves may still be loading: wait for them a little.
+      if (!A.desde || A.pre !== onde) { A = { onde: '', n: 0, pre: onde, desde: Date.now() }; return; }
+      if (!h.length && Date.now() - A.desde < 2500) return;
+      A = { onde, n: h.length };
+      falar(`${fmt(t().asInicio, nomeDe('w'), nomeDe('b'), fmt(t().asLances, Math.ceil(h.length / 2)))}${h.length ? '. ' + numerado(g.getLastMove?.() || { san: h[h.length - 1] }, h.length - 1) : ''}. ${situacao()}`);
+      if (cfg.foco === 'sim') campo.focus();
+      return;
+    }
+    if (A.onde !== onde) return;
+    if (h.length > A.n) {
+      // Variations opened by the player are not new moves of the game.
+      const ult = g.getLastMove?.();
+      if (!ult || ult.san === h[h.length - 1]) { for (let i = A.n; i < h.length; i++) falar(numerado(i === h.length - 1 && ult ? ult : { san: h[i] }, i)); A.n = h.length; }
+    } else if (h.length < A.n && (g.getLastMove?.()?.san === h[h.length - 1])) A.n = h.length;
+    if (!ve && acabou(g)) { A = { onde: '', n: 0, fim: onde }; falar(resultado()); motivoDoFim(); }
+  }
+  // Broadcast pages: games of the event if there are any, otherwise the events.
+  function listaEventos() {
+    const vistos = new Set(), jogos = [], evs = [];
+    for (const a of document.querySelectorAll('a[href]')) {
+      if (painel?.contains(a)) continue;
+      let u; try { u = new URL(a.href); } catch { continue; }
+      if (u.origin !== location.origin || vistos.has(u.pathname)) continue;
+      const pe = XA.partidaEvento(u.pathname), tx = a.innerText.replace(/\s+/g, ' ').trim();
+      if (pe) { vistos.add(u.pathname); jogos.push({ link: u.pathname, texto: `${pe.nomes}, ${fmt(t().evRodada, pe.rodada)}, ${tx.slice(0, 40) || t().evAndamento}` }); continue; }
+      const m = u.pathname.match(/^((?:\/[a-z]{2}(?:-[A-Z]{2})?)?\/events)\/(info\/)?([\w-]+)(\/games)?\/?$/);
+      if (m && m[3] !== 'current' && m[3] !== 'info' && tx) { const l = `${m[1].replace(/^\/[a-z]{2}(-[A-Z]{2})?(?=\/events)/, '')}/info/${m[3]}/games`; if (!vistos.has(l)) { vistos.add(l); evs.push({ link: l, texto: tx.slice(0, 90) }); } }
+    }
+    return jogos.length ? { tipo: 'jogos', l: jogos } : { tipo: 'eventos', l: evs };
+  }
+  function comandoEvento(c) {
+    const { tipo, l } = listaEventos();
+    if (c === 'list') {
+      if (!l.length) { falar(t().evNada); return true; }
+      falar(fmt(tipo === 'jogos' ? t().evJogos : t().evEventos, l.length));
+      l.slice(0, 25).forEach((x, i) => falar(`${i + 1}: ${x.texto}`));
+      return true;
+    }
+    if (/^\d+$/.test(c)) {
+      const x = l[+c - 1];
+      if (!x) { falar(t().evNada); return true; }
+      try { sessionStorage.setItem('xa-foco', String(Date.now())); } catch { /* the focus just will not follow */ }
+      falar(fmt(t().navIndo, x.texto)); setTimeout(() => location.assign(x.link), 350);
+      return true;
+    }
+    return false;
+  }
   function falarInicioP(g) {
     const lado = minhaCor === 1 ? t().brancas : t().pretas, l = g.getLastMove?.();
     falar(l ? fmt(t().pInicio, lado, XA.falarLance(l, cfg)) : fmt(t().pInicio0, lado));
@@ -1535,9 +1637,15 @@
       if (focoNoCampo) campo.focus();
     }
     if (painel && Date.now() - tAvisos > 250) { tAvisos = Date.now(); vigiarAvisos(); }
-    if (emRevisao() && Date.now() - tTrava > 400) { tTrava = Date.now(); verTrava(); }
-    if (!emRevisao()) { jogoAberto = true; travaVista = false; }
+    if ((emRevisao() || emEvento()) && Date.now() - tTrava > 400) { tTrava = Date.now(); verTrava(); }
+    if (!emRevisao() && !emEvento()) { jogoAberto = true; travaVista = false; }
     if (!emCorrida()) K.fase = '';
+    // Once a game starts on a link's page, it stays a game page until the player leaves it.
+    if (jogoLink && jogoLink !== location.pathname) jogoLink = '';
+    if (!jogoLink && XA.ehMenu(location.pathname) && jogoNoLink()) jogoLink = location.pathname;
+    const deJogo = !XA.ehMenu(location.pathname) && (emEvento() || emOnline() || emProblema() || emCorrida() || /\/play\/computer\b/.test(location.pathname));
+    if (deJogo && !G()?.getFEN) { semTabDesde = semTabDesde || Date.now(); semTabuleiro = Date.now() - semTabDesde > 1500; }
+    else { semTabDesde = 0; semTabuleiro = false; }
     // Pages without a game: a menu to get around by typing.
     if (emMenu()) {
       if (painel && !painel.classList.contains('menu')) { painel.remove(); painel = null; eraJogo = eraEscolha = eraSaguao = false; eraRevisao = ''; premove = sujeira = null; P = { e: '', fen: '', base: 0, sans: [] }; }
@@ -1550,6 +1658,8 @@
         if (primeira) falar(fmt(t().pronto, VERSAO));
         // Only the entry pages take the focus: on the others the player came to read the page.
         if (emRevisao()) falar(t().aBloq);
+        if (!XA.ehEntrada(location.pathname) && (semTabuleiro || XA.podeTerJogo(location.pathname))) { falar(fmt(t().menuOutra, nomePagina())); if (cfg.foco === 'sim') campo.focus(); }
+        if (emEventos()) falar(fmt(t().evInicio, nomePagina()));
         if (XA.ehEntrada(location.pathname)) { falar(fmt(t().menuInicio, nomePagina())); if (cfg.foco === 'sim') campo.focus(); }
       }
       return;
@@ -1598,6 +1708,7 @@
       if (botaoArena(RE_ENTRAR) && abaNova()) { falar(t().arReabriu); abaNova().click(); return; }
       falar(t().arInscrito);
     }
+    vigiarAssistir(g);
     const arena = emArena() && !joga && !querSaguao ? location.pathname : '';
     if (arena && !eraArena && !eraJogo && !textoArena() && Date.now() - (tArena = tArena || Date.now()) < 5000) { eraArena = ''; } else {
     if (arena && !eraArena && !eraJogo) { falar(`${t().locais.arena}. ${textoArena()}`); if (cfg.foco === 'sim') campo.focus(); }

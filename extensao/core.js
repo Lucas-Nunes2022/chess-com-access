@@ -173,7 +173,18 @@
 
   // Pages without a game where the panel is just a menu of commands.
   const semLingua = caminho => caminho.replace(/^\/[a-z]{2}(-[A-Z]{2})?(?=\/|$)/, '') || '/';
-  const ehMenu = caminho => /^\/(home|play|puzzles|friends|settings(\/.*)?|messages(\/.*)?|member\/[^/]+(\/.*)?|stats(\/.*)?|games\/archive(\/.*)?|tournaments(\/.*)?|tournament\/.+)?\/?$/.test(semLingua(caminho));
+  // A broadcast game: /events/<event>/<round>/<players>. Names come from the address.
+  function partidaEvento(caminho) {
+    const m = semLingua(caminho).match(/^\/events\/(?!info\/)([^/]+)\/([^/]+)\/([^/]+)\/?$/);
+    if (!m) return null;
+    let nomes = m[3];
+    try { nomes = decodeURIComponent(nomes); } catch { /* keep as it is */ }
+    return { rodada: m[2].replace(/^0+(?=\d)/, ''), nomes: nomes.split('-').map(x => x.replace(/_/g, ' ').trim()).join(' - ') };
+  }
+  // Every page without a board of its own gets the menu. Sign-in pages get nothing.
+  const ehMenu = caminho => !/^\/events\/(?!info\/)[^/]+\/[^/]+\/[^/]+|^\/(play\/(online|computer|arena|tournament)|game|live\/game|analysis|puzzles\/(learning|rated|rush|battle))(\/|$)|^\/(login|login_and_go|register|signup|forgot|password|auth|oauth)/.test(semLingua(caminho));
+  // Where a shared link may land: a game can start on these pages too.
+  const podeTerJogo = caminho => /^\/(play|live|daily|challenge|invite|friend|c)(\/|$)/.test(semLingua(caminho)) && !/^\/play\/(coach|computer)(\/|$)/.test(semLingua(caminho));
   const ehEntrada = caminho => /^\/(home|play)?\/?$/.test(semLingua(caminho));
 
   // Clean PGN: headers and moves, without clocks, comments or drawings.
@@ -200,7 +211,7 @@
 
   // The review and the analysis of a finished game have an address of their own.
   function paginaDaAnalise(caminho, tela) {
-    const m = caminho.match(/^(\/[a-z]{2}(?:-[A-Z]{2})?)?\/game\/(?:(live|daily|computer)\/)?([\w-]+)\/?$/);
+    const m = caminho.replace(/\/live\/game\//, '/game/live/').match(/^(\/[a-z]{2}(?:-[A-Z]{2})?)?\/game\/(?:(live|daily|computer)\/)?([\w-]+)\/?$/);
     return m ? `${m[1] || ''}/analysis/game/${m[2] || 'live'}/${m[3]}/${tela}` : null;
   }
 
@@ -224,6 +235,9 @@
     revisao: ['stats', 'errors', 'coach', 'play', 'next#3', 'prev', 'first', 'end', 'l', 'r', ...POS, 'analysis', 'pgn', 'pgn full', 'fen', 'new'],
     analise: ['eval', 'best', 'lines', 'line 2', 'errors', 'e4#2', 'main', 'engine', ...REVER, 'l', 'r', ...POS, 'review', 'pgn', 'pgn full', 'fen', 'new'],
     menu: ['play'],
+    assistir: ['l', 'c#2', 'o#2', 't', 'r', ...POS, ...REVER, 'eval', 'best', 'lines', 'pgn', 'pgn full', 'fen'],
+    assistida: ['r', 'l', 'c#2', 'o#2', ...POS, ...REVER, 'eval', 'best', 'lines', 'pgn', 'pgn full', 'fen'],
+    eventos: ['list#2', '1'],
     arena: ['join', 'clock', 'standings', 'next#4', 'leave', 'close', 'r', 'l', ...POS, 'pgn', 'pgn full', 'fen'],
     torneios: ['list', '1', 'play'],
     corridaInicio: ['rush 3', 'rush 5', 'rush survival', 'play', 'score'],
@@ -232,7 +246,7 @@
     busca: ['cancel', 'rating'],
     fora: []
   };
-  const NAV = ['back', 'lobby', 'computer', 'puzzles', 'home', 'profile', 'statistics', 'archive', 'friends', 'messages', 'tournaments', 'rush', 'battle', 'free', 'challenge nome', 'settings'];
+  const NAV = ['back', 'lobby', 'computer', 'puzzles', 'home', 'profile', 'statistics', 'archive', 'friends', 'messages', 'tournaments', 'watch', 'rush', 'battle', 'free', 'challenge nome', 'settings'];
   const GERAL = ['notices', 'dismiss', 'config', 'help', 'help all', 'lang pt', 'lang es', 'lang en'];
   function ajuda(area, c) {
     const lista = tx(c).ajuda;
@@ -339,6 +353,6 @@
     return -1;
   }
 
-  const api = { linkDesafio, motivoValido, paginaDaAnalise, pgnLimpo, ehMenu, ehEntrada, paginaDaPartida, classeDaCor, RUINS, AREAS, ajuda, falarNota, pseudo, acharPremove, lerRating, falarRating, ehRitmo, ritmo, tempo, acharNome, COLUNAS, tx, padrao, validar, lerFen, casa, coluna, descrever, rotuloCasa, falarSan, falarLance, uci, acharLance, pecasDaCor, lado, listarPecas, listarLinha, raio };
+  const api = { partidaEvento, podeTerJogo, linkDesafio, motivoValido, paginaDaAnalise, pgnLimpo, ehMenu, ehEntrada, paginaDaPartida, classeDaCor, RUINS, AREAS, ajuda, falarNota, pseudo, acharPremove, lerRating, falarRating, ehRitmo, ritmo, tempo, acharNome, COLUNAS, tx, padrao, validar, lerFen, casa, coluna, descrever, rotuloCasa, falarSan, falarLance, uci, acharLance, pecasDaCor, lado, listarPecas, listarLinha, raio };
   if (typeof module !== 'undefined') module.exports = api; else raiz.XA = api;
 })(typeof window !== 'undefined' ? window : globalThis);
