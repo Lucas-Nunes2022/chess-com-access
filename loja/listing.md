@@ -77,7 +77,7 @@ Importante: esta es una extensión no oficial, sin relación con Chess.com ni su
 
 Single purpose: Make chess.com usable with a screen reader, by letting the player type moves and commands and by speaking the game through ARIA live regions.
 
-Host access justification: The extension needs www.chess.com to read the board and play the moves the user types. It loads on the whole site because chess.com navigates between pages without reloading. Outside game, puzzle and finished game review pages it shows nothing.
+Host access justification: The extension needs www.chess.com to read the board and play the moves the user types. It loads on the whole site because chess.com navigates between pages without reloading. On pages such as home, profile and settings it only shows a command field to get around the site.
 
 Remote code: No. All code is in the package.
 

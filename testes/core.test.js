@@ -160,5 +160,23 @@ t('classification from the icon color', () => {
 t('back from the analysis goes to the game, and never during one', () => {
   a.equal(X.paginaDaPartida('/analysis/game/live/123/review'), '/game/live/123'); a.equal(X.paginaDaPartida('/analysis/game/live/123/analysis'), '/game/live/123');
   a.equal(X.paginaDaPartida('/pt/analysis/game/daily/9'), '/pt/game/daily/9'); a.equal(X.paginaDaPartida('/analysis/game/computer/abc-1/review'), null); a.equal(X.paginaDaPartida('/play/online'), null);
-  for (const k of Object.keys(X.AREAS)) a.equal(X.ajuda(k, C()).some(x => x.startsWith('back: ')), !['bot', 'online', 'busca'].includes(k), k);
+  for (const k of Object.keys(X.AREAS)) a.equal(X.ajuda(k, C()).some(x => x.startsWith('back: ')), !['bot', 'online', 'busca', 'corrida'].includes(k), k);
+});
+t('menu pages', () => {
+  for (const c of ['/', '/home', '/pt-BR/home', '/pt', '/play', '/puzzles', '/settings', '/settings/themes', '/member/x', '/member/x/stats', '/stats/x', '/friends', '/messages/News', '/games/archive']) a.ok(X.ehMenu(c), c);
+  // Game pages, rush, battle and the free analysis are never the menu.
+  for (const c of ['/play/online', '/play/computer', '/play/computer/Zach-BOT', '/game/live/1', '/puzzles/learning', '/puzzles/rated', '/puzzles/rush', '/puzzles/battle', '/analysis', '/analysis/game/live/1/review', '/daily', '/register', '/login']) a.ok(!X.ehMenu(c), c);
+  for (const c of ['/', '/home', '/play', '/es/home']) a.ok(X.ehEntrada(c), c);
+  for (const c of ['/settings', '/member/x', '/puzzles']) a.ok(!X.ehEntrada(c), c);
+});
+t('clean PGN', () => {
+  const p = X.pgnLimpo({ Event: 'Live Chess', White: 'A "x"', Black: 'B', Result: '0-1', ECO: 'A00' }, ['g3', 'g6', 'Bg2']);
+  a.equal(p, '[Event "Live Chess"]\n[White "A \\"x\\""]\n[Black "B"]\n[Result "0-1"]\n[ECO "A00"]\n\n1. g3 g6 2. Bg2 0-1\n');
+  const longo = X.pgnLimpo({ Result: '*' }, Array(90).fill('Nf3')); for (const l of longo.split('\n')) a.ok(l.length <= 80, l);
+  a.match(X.pgnLimpo({ FEN: '4k3/8/8/8/8/8/8/4K3 b - - 0 5' }, ['Kd7', 'Kd2', 'Kd6']), /5\.\.\. Kd7 6\. Kd2 Kd6 \*/);
+  a.match(X.pgnLimpo({}, []), /\*\n$/);
+});
+t('no hints, engine or copying in the help of games and rush', () => {
+  for (const k of ['bot', 'online', 'corrida']) for (const x of X.ajuda(k, C())) a.ok(!/^(hint|v|eval|best|lines|line 2|engine|fen|pgn|pgn full|load|free):/.test(x), k + ' ' + x);
+  a.ok(X.ehMenu('/tournaments')); a.ok(X.ehMenu('/tournament/abc')); a.ok(!X.ehMenu('/play/arena/1'));
 });

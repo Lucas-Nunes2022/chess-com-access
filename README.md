@@ -19,7 +19,7 @@ Unofficial browser extension that lets blind players play on chess.com with a sc
 - No chess engine, evaluation, best move, hints or threat detection of its own, and nothing of the kind during games. In puzzles, `hint` and `v` press the site's own hint and solution buttons, and the site decides whether a move is right. These two commands do nothing in games.
 - It never chooses a move: every move comes from a command or square selection made by the player.
 - No data collection: the extension's code makes no network requests. It only stores the user's settings, in the browser's local storage.
-- It runs on bot games, online games and puzzles (custom and rated). Puzzle Rush, Puzzle Battle and the free analysis board are left out. The site's own game review and analysis (including its engine lines) are read aloud, and only for games that have already ended. **Chess.com has not authorized this extension.** Its rules restrict extensions and third-party software, so use it at your own risk.
+- On pages without a game (home, play, profile, settings and others) it only shows a command field to get around. It runs on bot games, online games, puzzles (custom, rated, Rush and Battle), the tournament lists, the review and analysis of finished games, and the free analysis board. Hints and solutions are not available in Rush and Battle. **No analysis is available while the player has a game, Rush or Battle in progress in any tab of the browser** (a browser lock enforces it), and the position and the PGN cannot be copied during a game. **Chess.com has not authorized this extension.** Its rules restrict extensions and third-party software, so use it at your own risk.
 
 ## How it works
 
@@ -32,7 +32,7 @@ It runs in the page (`"world": "MAIN"`) and uses two things:
 
 ## Status
 
-Early prototype, 0.7.7. Interface in Portuguese, Spanish and English. Pure logic has automated tests, and the interface was tested on a simulated board. On the real site, earlier versions were used with a screen reader in bot games and in complete online games, including promotion, clocks and the rating change. Still to be verified there with this version: premoves, engine lines and move classifications in the analysis, draw offers, rated puzzles, Spanish, and some of the settings.
+Early prototype, 0.9.3. Interface in Portuguese, Spanish and English. Pure logic has automated tests, and the interface was tested on a simulated board. On the real site, earlier versions were used with a screen reader in bot games and in complete online games, including promotion, clocks and the rating change. Still to be verified there with this version: premoves, engine lines and move classifications in the analysis, draw offers, rated puzzles, timed Rush, Battle, playing inside a tournament, the analysis lock between tabs, Spanish, and some of the settings.
 
 ## Privacy
 
@@ -82,6 +82,15 @@ Extensão não oficial para pessoas cegas jogarem no chess.com com leitor de tel
 | `lang pt`, `lang es`, `lang en` | língua |
 | `back` | tela anterior; da análise ou revisão, volta à partida (não durante o jogo) |
 | `lobby` / `computer` / `puzzles` | saguão / bots / problemas (não durante o jogo) |
+| `pgn`, `pgn full`, `fen` | copia o PGN limpo / com relógios / a posição (depois da partida) |
+| `rush 3`, `rush 5`, `rush survival` | começa a corrida, na tela do Rush; `score`, `clock`, `exit` |
+| `free` | análise livre; `load` e um FEN ou PGN carrega (bloqueada durante partidas) |
+| `tournaments` | torneios; `list` lista e o número abre |
+| `join`, `standings`, `clock`, `next`, `leave` | dentro da arena: entrar, classificação, tempo, próxima partida, sair |
+| `notices`, `dismiss` | lê de novo / fecha os avisos do site, que também são lidos quando surgem |
+| `buttons`, `press 2` | lista e aperta botões do site (não durante o jogo) |
+| `challenge nome` | desafiar um usuário |
+| `home`, `profile`, `statistics`, `archive`, `friends`, `messages`, `settings` | páginas do site (não durante o jogo) |
 | `help` | ajuda da área em que você está |
 | `help all` | todos os comandos |
 

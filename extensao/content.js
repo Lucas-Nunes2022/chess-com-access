@@ -4,22 +4,45 @@
   'use strict';
   if (window.__xaCarregado) return;
   window.__xaCarregado = true;
-  const VERSAO = '0.7.7';
+  const VERSAO = '0.9.3';
   const XA = window.XA, OPCOES = window.XAI.OPCOES, LINGUAS = window.XAI.T;
-  // Puzzle Rush, Puzzle Battle and the free analysis board are deliberately left out.
-  // Review pages are allowed only for games that have already ended.
-  const emRevisao = () => /^\/([a-z]{2}(-[A-Z]{2})?\/)?analysis\/game\/(live|daily|computer)\/[\w-]+/.test(location.pathname);
-  const emAnalise = () => emRevisao() && (/\/analysis\/?$/.test(location.pathname) || (!!document.querySelector('.engine-lines-with-options-component') && !document.querySelector('.move-feedback-box-component')));
-  const revisaoLiberada = () => emRevisao() && ['1-0', '0-1', '1/2-1/2'].includes(document.querySelector('wc-chess-board')?.game?.getResult?.());
+  // Review pages are allowed only for games that have already ended. No analysis of any kind is
+  // available while the player has a game in progress in any tab of this browser (see the lock below).
+  const semLingua = () => location.pathname.replace(/^\/[a-z]{2}(-[A-Z]{2})?(?=\/)/, '');
+  const emLivre = () => /^\/analysis\/?$/.test(semLingua());
+  const emCorrida = () => /^\/puzzles\/(rush|battle)\b/.test(semLingua());
+  // On a tournament's address the site can also show the lobby, in another tab of its side panel.
+  const emArena = () => !!document.querySelector('#board-layout-sidebar .arena-header-component') || (/^\/play\/(arena|tournament)\//.test(semLingua()) && !document.querySelector('#board-layout-sidebar button.cc-dropdown-button-component'));
+  const abaSite = re => [...document.querySelectorAll('#board-layout-sidebar .tabs-tab, #board-layout-sidebar [role="tab"]')].find(e => e.offsetWidth && re.test(e.innerText.replace(/\s+/g, ' ').trim()));
+  const abaNova = () => abaSite(/^(nova partida|nueva partida|new game)$/i);
+  const abaEvento = () => [...document.querySelectorAll('#board-layout-sidebar .tabs-tab')].find(e => e.offsetWidth && e.querySelector('.tabs-close'));
+  const emTorneios = () => /^\/tournaments(\/|$)/.test(semLingua());
+  const emRevisao = () => emLivre() || /^\/([a-z]{2}(-[A-Z]{2})?\/)?analysis\/game\/(live|daily|computer)\/[\w-]+/.test(location.pathname);
+  const emAnalise = () => emLivre() || emRevisao() && (/\/analysis\/?$/.test(location.pathname) || (!!document.querySelector('.engine-lines-with-options-component') && !document.querySelector('.move-feedback-box-component')));
+  const revisaoLiberada = () => emRevisao() && !jogoAberto && (emLivre() || ['1-0', '0-1', '1/2-1/2'].includes(document.querySelector('wc-chess-board')?.game?.getResult?.()));
   const emProblema = () => /^\/([a-z]{2}(-[A-Z]{2})?\/)?puzzles\/(learning|rated)\b/.test(location.pathname);
-  const emOnline = () => /^\/([a-z]{2}(-[A-Z]{2})?\/)?(play\/online|game)\b/.test(location.pathname);
-  const permitido = () => revisaoLiberada() || emProblema() || emOnline() || /^\/([a-z]{2}(-[A-Z]{2})?\/)?play\/computer\b/.test(location.pathname);
+  const emOnline = () => /^\/([a-z]{2}(-[A-Z]{2})?\/)?(play\/(online|arena|tournament)|game)\b/.test(location.pathname);
+  const emMenu = () => XA.ehMenu(location.pathname) || (emRevisao() && jogoAberto && travaVista);
+  // Lock: a tab with a game in progress holds a browser lock, released by itself if the tab closes.
+  // Unknown counts as locked.
+  let jogoAberto = true, travaVista = false, soltarTrava = null, pedindoTrava = false;
+  function segurarTrava(sim) {
+    if (sim && !soltarTrava && !pedindoTrava) {
+      pedindoTrava = true;
+      navigator.locks?.request('xa-jogo', { mode: 'shared' }, () => new Promise(r => { soltarTrava = r; pedindoTrava = false; })).catch(() => { pedindoTrava = false; });
+    } else if (!sim && soltarTrava) { soltarTrava(); soltarTrava = null; }
+  }
+  async function verTrava() {
+    try { const q = await navigator.locks.query(); jogoAberto = (q.held || []).some(l => l.name === 'xa-jogo'); } catch { jogoAberto = !!navigator.locks; }
+    travaVista = true;
+  }
+  const permitido = () => emCorrida() || revisaoLiberada() || emProblema() || emOnline() || /^\/([a-z]{2}(-[A-Z]{2})?\/)?play\/computer\b/.test(location.pathname);
 
   let cfg = null, vivas = [], vez = 0, fila = [], tFila = 0;
   let painel, campo, log, tab, tabela, partes = {}, botoes = {}, celulas = {};
   let casaFoco = 'e4', origem = null, virado = null, ocupado = false, desistir = 0;
   let sans = [], fenVisto = '', eraJogo = false, eraEscolha = false, trocando = false, tempoUsado = '', saudou = false, minhaCor = 0, ultimaCorMontada = 0;
-  let P = { e: '', fen: '', base: 0, sans: [] }, eraProblema = false, tentandoDeNovo = false, pedindoEmpate = 0, eraSaguao = false, eraRevisao = '', passoAtual = 0, premove = null, sujeira = null, ratingInicial = 0, eraPers = false, areaVista = '', partida = [], classes = [];
+  let P = { e: '', fen: '', base: 0, sans: [] }, eraProblema = false, tentandoDeNovo = false, pedindoEmpate = 0, eraSaguao = false, eraRevisao = '', passoAtual = 0, premove = null, sujeira = null, paginaVista = '', pedido = '', tTrava = 0, K = { fase: '', certos: 0, erros: 0, sans: [], chave: '' }, focoNoCampo = false, perdeuEm = 0, tAvisos = 0, avisosVistos = [], ultimoAviso = 0, saindo = 0, pendente = { chave: '', em: 0 }, eraArena = '', tArena = 0, querSaguao = null, botoesListados = [], ratingInicial = 0, eraPers = false, areaVista = '', partida = [], classes = [];
   let varre = { chave: '', i: -1 }, tRever = 0, tResumo = 0;
 
   const t = () => XA.tx(cfg);
@@ -60,6 +83,7 @@
 
   // The bot selection screen also reports "playing", with no moves, hence the extra checks.
   function jogando(g) {
+    if (emCorrida()) return !!g && g.getMode?.().name === 'playing' && !!g.getPlayingAs?.();
     if (emRevisao()) return false;
     if (emProblema()) return estadoP(g) === 'jogar';
     if (emOnline()) return !!g && g.getMode?.().name === 'playing' && !!g.getPlayingAs?.() && !g.isGameOver();
@@ -90,7 +114,7 @@
       if (/correct|success|solved/i.test(icone) || /corret|correct|resolvid|resuelt|solved/i.test(txt)) return 'certo';
       return achar(RE.proximo) ? (achar(RE.solucao) ? 'errado' : 'nao') : 'fora';
     }
-    if (!g || !/section-heading-(black|white)/.test(cab) || g.getMode?.().name !== 'playing' || !g.getPlayingAs?.()) return 'fora';
+    if (!g || !/section-heading-(black|white|lightGrey)/.test(cab) || g.getMode?.().name !== 'playing' || !g.getPlayingAs?.()) return 'fora';
     return 'jogar';
   }
   const acabou = g => emProblema() ? ['certo', 'nao', 'errado'].includes(estadoP(g)) : !!g && (g.isGameOver() || (g.getResult?.() || '*') !== '*');
@@ -138,7 +162,7 @@
   function criar() {
     if (!cfg) carregarCfg();
     const h = (n, s) => el('h' + n, { textContent: s });
-    const antigo = painel;
+    const antigo = painel, texto = campo?.value || '';
     log = el('div', { id: 'xa-log' });
     vivas = [0, 1, 2, 3, 4, 5].map(() => {
       const v = el('div', { className: 'xa-viva' });
@@ -161,6 +185,17 @@
     tabela = el('table', { id: 'xa-tabela' });
     tab = el('div', { id: 'xa-tab' });
     tab.setAttribute('role', 'application'); tab.setAttribute('aria-label', t().interativo);
+    if (emMenu()) {
+      painel = el('section', { id: 'xa-painel', className: 'menu', lang: cfg.lingua },
+        h(2, t().titulo), el('label', { htmlFor: 'xa-campo', textContent: t().menuCampo + ' ' }), campo,
+        h(3, t().estado), partes.estado, h(3, t().mensagens), log, h(3, t().config), partes.config,
+        partes.ajudaT = el('h3', { id: 'xa-ajuda', tabIndex: -1 }), partes.ajuda = el('div', {}), ...vivas);
+      painel.setAttribute('aria-label', t().titulo);
+      if (antigo?.isConnected) antigo.replaceWith(painel); else document.body.prepend(painel);
+      por(partes.estado, nomePagina()); mostrarAjuda(area());
+      voltarFoco(texto);
+      return;
+    }
     painel = el('section', { id: 'xa-painel', lang: cfg.lingua },
       h(2, t().titulo), el('label', { htmlFor: 'xa-campo', textContent: t().campo + ' ' }), campo,
       h(3, t().estado), partes.estado, h(3, t().ultimo), partes.ultimo, h(3, t().relogios), partes.relogios,
@@ -173,6 +208,14 @@
     painel.setAttribute('aria-label', t().titulo);
     if (antigo?.isConnected) antigo.replaceWith(painel); else document.body.prepend(painel);
     montar(); resumo();
+    voltarFoco(texto);
+  }
+  // The player was typing: keep the focus and the text when the panel is rebuilt.
+  function voltarFoco(texto) {
+    if (texto) campo.value = texto;
+    let pedidoFoco = false;
+    try { pedidoFoco = Date.now() - (+sessionStorage.getItem('xa-foco') || 0) < 20000; sessionStorage.removeItem('xa-foco'); } catch { /* no storage: nothing to restore */ }
+    if (focoNoCampo || pedidoFoco) campo.focus();
   }
 
   // Two boards: the table, to read in browse mode, and the interactive one, with its own keys.
@@ -232,6 +275,7 @@
 
   function situacao() {
     const g = G();
+    if (emCorrida()) return jogando(g) && vezDe(g) === g.getPlayingAs() ? fmt(t().cVez, g.getPlayingAs() === 1 ? t().brancas : t().pretas) : textoPontos();
     if (emProblema()) {
       const e = estadoP(g);
       if (e === 'jogar') return vezDe(g) === g.getPlayingAs() ? t().suaVez : t().pEspere;
@@ -291,15 +335,29 @@
     if (a === 'saguao') return [personalizado() ? t().locais.person : local, textoDesafio()].filter(Boolean).join('. ');
     if (a === 'escolha') { const tempo = texto1(botaoTempo().find(selecionado)); return [local, botAtual(), tempo].filter(Boolean).join('. '); }
     if (a === 'online' || a === 'bot') return `${local}, ${oponente()}. ${situacao()}`;
-    return a === 'fora' || a === 'tema' || a === 'busca' ? local : `${local}. ${situacao()}`;
+    if (a === 'arena') return [local, textoArena()].filter(Boolean).join('. ');
+    if (a === 'livre' || a === 'corridaInicio') return local;
+    if (a === 'corrida') return `${local}. ${textoPontos()}`;
+    if (a === 'busca') return pedido ? `${local}. ${pedido}` : local;
+    return a === 'fora' || a === 'tema' ? local : `${local}. ${situacao()}`;
   }
   // Where the player is now: decides what the help shows.
+  function nomePagina() {
+    const c = location.pathname, x = t().paginas;
+    if (emRevisao()) return t().aBloq;
+    const nome = /\/tournament/.test(c) ? x.tournaments : /\/member\//.test(c) ? x.profile : /\/stats/.test(c) ? x.statistics : /\/settings/.test(c) ? x.settings : /\/friends/.test(c) ? x.friends : /\/messages/.test(c) ? x.messages : /\/archive/.test(c) ? x.archive : /\/puzzles/.test(c) ? t().navProblemas : /\/play/.test(c) ? t().locais.menu : x.home;
+    return nome[0].toUpperCase() + nome.slice(1);
+  }
   function area() {
+    if (emMenu()) return emTorneios() ? 'torneios' : 'menu';
+    if (emCorrida()) return jogando(g) || corridaRodando() ? 'corrida' : 'corridaInicio';
     const g = G();
     if (!g) return 'fora';
+    if (emLivre()) return 'livre';
     if (emRevisao()) return emAnalise() ? 'analise' : 'revisao';
     if (emProblema()) return estadoP(g) === 'fora' ? 'tema' : 'problema';
     if (jogando(g)) return emOnline() ? 'online' : 'bot';
+    if (emArena()) return 'arena';
     if (!emOnline() && noEscolher()) return 'escolha';
     if (noSaguao(g)) return 'saguao';
     if (emOnline() && achar(RE.cancelar)) return 'busca';
@@ -363,8 +421,91 @@
     } finally { ocupado = false; pintar(); }
   }
 
+  // Puzzle Rush and Battle: the site counts right and wrong answers with icons. No hints, no solutions.
+  const marcas = tipo => lateral()?.querySelectorAll(`.streak-indicator-${tipo}`).length || 0;
+  const pontos = () => (lateral()?.querySelector('.sidebar-play-solved')?.innerText || '').trim().replace(/^-+$/, '0') || String(marcas('correct'));
+  const corridaRodando = () => !!lateral()?.querySelector('.sidebar-play-component') && !botoesSite().some(b => b.closest('#board-layout-sidebar') && /primary/.test(b.getAttribute('class') || ''));
+  const textoErros = () => fmt(t().cErros, marcas('incorrect'));
+  const textoPontos = () => fmt(t().cPontos, pontos(), textoErros());
+  const nomeCorrida = () => /battle/.test(semLingua()) ? t().paginas.battle : t().locais.corrida;
+  function vigiarCorrida(g) {
+    const roda = corridaRodando(), joga = jogando(g);
+    if (!roda && !joga) {
+      if (K.fase === 'joga') falar(fmt(t().cFim, pontos(), textoErros()));
+      if (K.fase !== 'fora') {
+        if (K.fase !== 'joga') falar(fmt(t().cInicio, nomeCorrida(), /battle/.test(semLingua()) ? 'play' : 'rush 3, rush 5, rush survival'));
+        if (cfg.foco === 'sim') campo.focus();
+      }
+      K = { fase: 'fora', certos: 0, erros: 0, sans: [], chave: '' };
+      return;
+    }
+    if (K.fase !== 'joga') { K = { fase: 'joga', certos: marcas('correct'), erros: marcas('incorrect'), sans: [], chave: '' }; origem = null; if (cfg.foco === 'sim') campo.focus(); }
+    const certos = marcas('correct'), erros = marcas('incorrect');
+    const acertou = certos > K.certos, errou = erros > K.erros;
+    if (acertou) falar(t().pCerto);
+    if (errou) falar(fmt(t().cErrado, textoErros()));
+    K.certos = certos; K.erros = erros;
+    const agora = (g.getHistorySANs() || []).slice(), continua = K.chave && agora.length >= K.sans.length && K.sans.every((x, i) => x === agora[i]);
+    if (!joga || vezDe(g) !== g.getPlayingAs()) return;
+    const ult = agora[agora.length - 1];
+    if (continua && agora.length > K.sans.length && !acertou && !errou) {
+      // The opponent's answer inside the same puzzle.
+      if (ult) falar(XA.falarLance(g.getLastMove() || { san: ult }, cfg));
+      K.sans = agora;
+    } else if (!continua || agora.length !== K.sans.length) {
+      // New puzzle: the opponent's first move has just been played.
+      if (!agora.length) { if (K.vazioDesde && Date.now() - K.vazioDesde < 900) return; if (!K.vazioDesde) { K.vazioDesde = Date.now(); return; } }
+      K.sans = agora; K.chave = g.getFEN(); K.vazioDesde = 0; origem = null;
+      falar([fmt(t().cVez, g.getPlayingAs() === 1 ? t().brancas : t().pretas), ult ? XA.falarLance(g.getLastMove() || { san: ult }, cfg) : ''].filter(Boolean).join('. '));
+    }
+  }
+  function tempoCorrida() {
+    const e = [...(lateral()?.querySelectorAll('*') || [])].find(x => !x.children.length && visivel(x) && /^\d+:\d\d(\.\d)?$/.test(x.textContent.trim()));
+    return e ? e.textContent.trim() : '';
+  }
+  async function iniciarCorrida(modo) {
+    const g = G();
+    if (jogando(g) || corridaRodando()) return falar(textoPontos());
+    const bs = () => botoesSite().filter(b => b.closest('#board-layout-sidebar'));
+    if (modo) {
+      const re = { 3: /^3 min/i, 5: /^5 min/i, survival: /^(sobreviv|superviv|surviv)/i }[modo];
+      if (!re) return falar(t().cModos);
+      let b = bs().find(x => re.test(rotuloDe(x)));
+      if (!b) { // after a rush: go back to the choice
+        bs().find(x => /^(nova corrid|nueva carrera|new rush)/i.test(rotuloDe(x)))?.click();
+        await esperarAte(() => bs().some(x => re.test(rotuloDe(x))), 3000);
+        b = bs().find(x => re.test(rotuloDe(x)));
+      }
+      if (!b) return falar(t().semBotao);
+      b.click();
+      // Never starts a mode other than the one asked for.
+      if (!await esperarAte(() => /selected/.test(bs().find(x => re.test(rotuloDe(x)))?.getAttribute('class') || ''), 1500)) return falar(t().semBotao);
+    }
+    const ok = primario();
+    if (!ok) return falar(t().semBotao);
+    falar(t().cComecou); ok.click();
+  }
+  // Returns true when the command was handled here.
+  function comandoCorrida(c, arg) {
+    const dentro = jogando(G()) || corridaRodando();
+    switch (c) {
+      case 'rush': if (arg || !/battle/.test(semLingua())) { if (arg) iniciarCorrida(arg); else falar(t().cModos); } else return false; return true;
+      case 'play': case 'start': iniciarCorrida(''); return true;
+      case 'score': falar(textoPontos()); return true;
+      case 'clock': case 'time': case 'c': falar(tempoCorrida() ? fmt(t().cTempo, tempoCorrida()) : t().cSemTempo); return true;
+      case 'exit': case 'resign':
+        if (!dentro) return false;
+        if (Date.now() - saindo > 10000) { saindo = Date.now(); falar(t().cSair); } else { saindo = 0; clicarBotao(/^(sair|salir|exit|quit|leave)$/i); }
+        return true;
+      case 'hint': case 'dica': case 'pista': case 'v': case 'solution': case 'takeback': case 'rematch': case 'new': case 'draw': case 'abort': case 'o': case 'rating': case 'r': case 't': case 'm': case 'prev': case 'next': case 'first': case 'end':
+        if (c === 't') falar(situacao()); else falar(t().pNaoServe);
+        return true;
+    }
+    return false;
+  }
   const podeRepetirAqui = g => emProblema() && podeRepetir(g);
   function minhaVez(g) {
+    if (emCorrida()) { if (jogando(g) && vezDe(g) === g.getPlayingAs()) return true; falar(situacao()); return false; }
     if (podeRepetirAqui(g)) return true;
     if (emProblema() && estadoP(g) !== 'jogar') { falar(situacao()); return false; }
     if (acabou(g)) { falar(t().acabou); return false; }
@@ -605,7 +746,7 @@
   const quedaTempo = () => quedas().find(b => XA.ehRitmo(texto1(b).replace(/\s*\(.*\)\s*$/, '')));
   const personalizado = () => quedas().length > 1 && quedas()[0] !== quedaTempo();
   const textoDesafio = r => [texto1(quedaTempo()), r === undefined ? textoRating() : r, personalizado() ? texto1(quedas()[0]) : ''].filter(Boolean).join(', ');
-  const noSaguao = g => emOnline() && !jogando(g) && !acabou(g) && quedas().length > 0 && !!primario();
+  const noSaguao = g => emOnline() && !emArena() && /\/play\/(online|arena|tournament)\b/.test(location.pathname) && !jogando(g) && !acabou(g) && quedas().length > 0 && !!primario();
   const ritmos = () => [...lateral().querySelectorAll('button')].filter(b => visivel(b) && !b.classList.contains('cc-dropdown-button-component') && XA.ehRitmo(texto1(b)));
   const chaveRating = () => lateral()?.querySelector('input[class*="cc-switch"]');
   async function abrirRitmos() {
@@ -617,7 +758,8 @@
   function lancar(rating = textoRating()) {
     const b = primario();
     if (!b) return falar(t().semBotao);
-    falar(fmt(t().oLancado, textoDesafio(rating)));
+    pedido = textoDesafio(rating);
+    falar(fmt(t().oLancado, pedido));
     b.click();
   }
   async function desafio(x) {
@@ -655,6 +797,7 @@
     const b = achar(re);
     if (!b) return falar(t().semBotao);
     const nome = rotuloDe(b).replace(/\s+/g, ' ');
+    pedido = re === RE.novo ? nome.replace(/^(nova|novo|nueva|nuevo|new)\s+/i, '') : nome;
     b.click();
     await esperarAte(() => jogando(G()) || achar(RE.cancelar), 4000);
     if (jogando(G())) return; // the start of the game is announced
@@ -682,6 +825,7 @@
         else if (area() === 'busca') falar(t().oJaBusca);
         else pedir(RE.revanche, t().oRevanche);
         return true;
+      case 'event': if (jogando(g)) falar(situacao()); else if (abaEvento()) abaEvento().click(); else falar(t().arAba); return true;
       case 'draw': empate(); return true;
       case 'accept': clicarBotao(RE.aceitar); return true;
       case 'decline': clicarBotao(RE.recusar); return true;
@@ -846,14 +990,26 @@
     if (jogando(G())) falar(t().semBotao);
   }
 
-  function navegar(c) {
+  function navegar(c, arg) {
     const g = G();
     // Puzzles are not games: leaving them is fine.
-    if (!emProblema() && jogando(g)) return falar(t().navJogo);
+    if (!emMenu() && !emProblema() && (jogando(g) || (emCorrida() && corridaRodando()))) return falar(t().navJogo);
     if (area() === 'busca') return falar(t().navBusca);
     const raiz = (location.pathname.match(/^\/[a-z]{2}(-[A-Z]{2})?(?=\/)/) || [''])[0];
-    const ir = (caminho, nome) => { falar(fmt(t().navIndo, nome)); setTimeout(() => location.assign(caminho), 350); };
-    if (c === 'lobby') return ir(raiz + '/play/online', t().locais.saguao);
+    const ir = (caminho, nome) => { try { sessionStorage.setItem('xa-foco', String(Date.now())); } catch { /* the focus just will not follow */ } falar(fmt(t().navIndo, nome)); setTimeout(() => location.assign(caminho), 350); };
+    if (c === 'profile' || c === 'statistics') {
+      // The player's own page is the one the site's menu links to.
+      const l = document.querySelector('nav a[href*="/member/"]'), nome = l && new URL(l.href).pathname.match(/\/member\/([\w-]+)/)?.[1];
+      if (!nome) return falar(t().menuSemLogin);
+      return ir(`${raiz}/${c === 'profile' ? 'member' : 'stats'}/${nome}`, t().paginas[c]);
+    }
+    if (c === 'challenge') return /^[\w-]{2,40}$/.test(arg || '') ? ir(`${raiz}/play/${arg}`, arg) : falar(t().desafiar);
+    const PAG = { tournaments: '/tournaments', rush: '/puzzles/rush', battle: '/puzzles/battle', free: '/analysis', home: '/home', settings: '/settings', archive: '/games/archive', friends: '/friends', messages: '/messages' };
+    if (PAG[c]) return ir(raiz + PAG[c], t().paginas[c]);
+    if ((c === 'lobby' || c === 'play') && emArena() && abaNova()) { falar(fmt(t().navIndo, t().locais.saguao)); abaNova().click(); return; }
+    // The site may send the player back to the last tournament visited: remember what was asked.
+    if (c === 'lobby' || c === 'play') try { sessionStorage.setItem('xa-saguao', String(Date.now())); } catch { /* the site decides */ }
+    if (c === 'lobby' || c === 'play') return ir(raiz + '/play/online', t().locais.saguao);
     if (c === 'computer') return ir(raiz + '/play/computer', t().locais.escolha);
     if (c === 'puzzles') return ir(raiz + '/puzzles/learning', t().navProblemas);
     const jogo = XA.paginaDaPartida(location.pathname);
@@ -861,19 +1017,224 @@
     // Screens with their own back button, such as the custom challenge and the puzzles.
     const voltar = [...(lateral()?.querySelectorAll('button') || [])].find(b => visivel(b) && /^(voltar|volver|atr.s|back)$/i.test(rotuloDe(b)));
     if (voltar && (emOnline() || emProblema())) { falar(t().navVolta); voltar.click(); return; }
-    if (history.length > 1) { falar(t().navVolta); setTimeout(() => history.back(), 350); return; }
+    if (history.length > 1) { try { sessionStorage.setItem('xa-foco', String(Date.now())); } catch { /* same */ } falar(t().navVolta); setTimeout(() => history.back(), 350); return; }
     return ir(raiz + '/play/online', t().locais.saguao);
+  }
+
+  // Arena: everything is read from the site's own tournament tab.
+  const naArena = s => lateral()?.querySelector(s);
+  const limpo = e => (e?.innerText || '').replace(/\s+/g, ' ').trim();
+  const meuNome = () => (document.querySelector('nav a[href*="/member/"]')?.getAttribute('href') || '').match(/\/member\/([\w-]+)/)?.[1]?.toLowerCase() || '';
+  const classificacao = () => [...(lateral()?.querySelectorAll('.arena-standings-row-component') || [])].map(l => ({
+    lugar: limpo(l.querySelector('.arena-standings-row-place')).replace(/\D/g, ''),
+    nome: limpo(l.querySelector('[class*="username"]')) || limpo(l.querySelector('.cc-user-block-component')),
+    pontos: limpo(l.querySelector('.arena-standings-row-points'))
+  })).filter(x => x.nome);
+  const minhaLinha = () => classificacao().find(x => meuNome() && x.nome.toLowerCase().split(/[ (]/)[0] === meuNome());
+  const botaoArena = re => [...(lateral()?.querySelectorAll('.arena-footer-component button, .arena-header-component button, .arena-tab-container button') || [])].find(b => visivel(b) && re.test(rotuloDe(b)));
+  const RE_ENTRAR = /^(entre|entrar|participar|join|unirse|.nete)$/i, RE_PROX = /^(pr.xim[ao]( partida| jogo)?|next( game| match)?|siguiente( partida)?)$/i;
+  const RE_SAIR = /^(sair|sair do torneio|pausar|pausa|leave|leave tournament|withdraw|pause|salir|abandonar|retirarse)$/i;
+  function textoArena() {
+    const eu = minhaLinha(), tempo = limpo(naArena('.arena-header-timer'));
+    return [limpo(naArena('.arena-header-info')), tempo && fmt(t().arFaltam, tempo), eu ? fmt(t().arLugar, eu.lugar, eu.pontos) : '', botaoArena(RE_ENTRAR) ? t().arJoin : ''].filter(Boolean).join('. ');
+  }
+  function confirmar(chave, frase, acao) {
+    if (pendente.chave === chave && Date.now() - pendente.em <= 10000) { pendente = { chave: '', em: 0 }; return acao(); }
+    pendente = { chave, em: Date.now(), acao };
+    falar(frase);
+  }
+  async function entrarArena(b) {
+    const antes = Date.now();
+    b.click();
+    falar(t().arPedido);
+    // The answer is either the button going away or a notice with the reason.
+    const ok = await esperarAte(() => !botaoArena(RE_ENTRAR) || ultimoAviso > antes, 4000);
+    if (!botaoArena(RE_ENTRAR)) falar(t().arEntrou);
+    else if (!ok) falar(t().arNaoEntrou);
+  }
+  // Returns true when the command was handled here.
+  function comandoArena(c) {
+    if (jogando(G())) return false;
+    switch (c) {
+      case 'join': {
+        const b = botaoArena(RE_ENTRAR);
+        if (!b) falar(t().semBotao);
+        else confirmar('join', fmt(t().arEntrar, limpo(naArena('.arena-header-header')) || t().locais.arena), () => { const x = botaoArena(RE_ENTRAR); if (x) entrarArena(x); else falar(t().semBotao); });
+        return true;
+      }
+      case 'leave': {
+        const b = botaoArena(RE_SAIR);
+        if (!b) falar(t().semBotao);
+        else confirmar('leave', fmt(t().arSair, rotuloDe(b)), () => { const x = botaoArena(RE_SAIR); if (x) x.click(); else falar(t().semBotao); });
+        return true;
+      }
+      case 'next': {
+        const b = botaoArena(RE_PROX);
+        if (b) { b.click(); falar(t().arProx); } else falar(t().semBotao);
+        return true;
+      }
+      case 'clock': case 'c': falar(limpo(naArena('.arena-header-timer')) ? fmt(t().arFaltam, limpo(naArena('.arena-header-timer'))) : t().semRelogio); return true;
+      case 'standings': {
+        const l = classificacao();
+        if (!l.length) { falar(t().arSemClass); return true; }
+        const eu = minhaLinha();
+        if (eu) falar(fmt(t().arLugar, eu.lugar, eu.pontos));
+        l.slice(0, 10).forEach(x => falar(fmt(t().arLinha, x.lugar, x.nome, x.pontos)));
+        return true;
+      }
+      // These could send a challenge outside the tournament.
+      case 'new': case 'rematch': case 'revanche': case 'revancha': case 'time': case 'play': case 'start': case 'rated': case 'casual': case 'cancel': case 'draw': case 'abort': case 'accept': case 'decline': case 'bot': case 'bots': case 'color':
+        falar(t().arNaoServe); return true;
+    }
+    return false;
+  }
+  // The site's notices (corner messages) are not announced by it. Each one has a dismiss button.
+  const RE_FECHAR = /^(ignorar|dispensar|descartar|dismiss|ignore)$/i;
+  function avisos() {
+    const r = [];
+    for (const b of document.querySelectorAll('button, [role="button"]')) {
+      if (painel?.contains(b) || !visivel(b) || !RE_FECHAR.test(rotuloDe(b))) continue;
+      let e = b, txt = '';
+      for (let i = 0; i < 6 && e.parentElement && e.parentElement !== document.body; i++) {
+        e = e.parentElement;
+        // The notice itself, without its buttons.
+        const botoesTxt = [...e.querySelectorAll('button, [role="button"]')].map(x => x.innerText.trim()).filter(Boolean);
+        txt = e.innerText.replace(/\s+/g, ' ').trim();
+        for (const x of botoesTxt.reverse()) txt = txt.replace(new RegExp(x.replace(/\s+/g, ' ').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$'), '').trim();
+        if (txt.length >= 8) break;
+      }
+      if (txt.length >= 8 && txt.length <= 400) r.push({ txt, b, opcoes: [...e.querySelectorAll('button')].map(rotuloDe).filter(x => x && !RE_FECHAR.test(x)) });
+    }
+    return r;
+  }
+  const falarAviso = a => falar(fmt(t().avisoSite, a.txt + (a.opcoes.length ? '. ' + a.opcoes.join(', ') : '')));
+  function vigiarAvisos() {
+    const agora = avisos(), chaves = agora.map(a => a.txt);
+    // During a game, challenges from others stay quiet: "notices" reads them.
+    const emJogo = !emMenu() && permitido() && !emProblema() && jogando(G());
+    for (const a of agora) {
+      if (avisosVistos.includes(a.txt)) continue;
+      if (emJogo && /desafi|challenge/i.test(a.txt)) continue;
+      // The player's own request was already announced.
+      if (a.opcoes.some(x => RE.cancelar.test(x))) continue;
+      ultimoAviso = Date.now();
+      falarAviso(a);
+    }
+    avisosVistos = chaves;
+  }
+  function comandoAviso(c) {
+    const l = avisos();
+    if (!l.length) return falar(t().avisoNenhum);
+    if (c === 'notices') return l.forEach(falarAviso);
+    l[l.length - 1].b.click();
+    falar(t().avisoFechado);
+  }
+  // Fallback for screens this extension does not know: the site's own buttons, by number.
+  const listaBotoes = () => [...document.querySelectorAll('#board-layout-sidebar button, [class*="modal"] button, [role="dialog"] button, main button')].filter((b, i, a) => a.indexOf(b) === i && visivel(b) && !b.disabled && !painel?.contains(b));
+  function comandoBotoes(c, arg) {
+    if (!emMenu() && (jogando(G()) || (emCorrida() && corridaRodando()) || (emProblema() && estadoP(G()) === 'jogar'))) return falar(t().navJogo);
+    const l = listaBotoes(), nome = b => rotuloDe(b).replace(/\s+/g, ' ').slice(0, 60) || t().btSem;
+    if (c === 'buttons') {
+      botoesListados = l;
+      if (!l.length) return falar(t().btNenhum);
+      falar(fmt(t().btLista, l.length));
+      return l.slice(0, 25).forEach((b, i) => falar(`${i + 1}: ${nome(b)}`));
+    }
+    // Presses what was read, not whatever is at that place now.
+    const b = botoesListados[+arg - 1];
+    if (!b || !b.isConnected || !visivel(b)) return falar(t().btNum);
+    falar(fmt(t().oApertei, nome(b)));
+    b.click();
+  }
+  async function copiar(texto, nome) {
+    let ok = false;
+    try { await navigator.clipboard.writeText(texto); ok = true; } catch { /* fallback below */ }
+    if (!ok) {
+      const foco = document.activeElement, a = el('textarea', { value: texto });
+      a.style.cssText = 'position:fixed;left:-9999px'; a.setAttribute('aria-hidden', 'true');
+      painel.append(a); a.select();
+      try { ok = document.execCommand('copy'); } catch { ok = false; }
+      a.remove(); foco?.focus();
+    }
+    falar(ok ? fmt(t().copiado, nome) : t().naoCopiado);
+  }
+  function exportar(c, arg) {
+    const g = G();
+    // Nothing that could feed an engine leaves the page during a game or a puzzle.
+    if (emProblema() || emCorrida() || jogando(g)) return falar(t().soDepois);
+    if (c === 'fen') return copiar(g.getFEN(), 'FEN');
+    if (arg === 'full') return copiar(g.getPGN(), 'PGN');
+    const cab = { ...(g.getHeaders?.() || {}) };
+    if (!cab.Result) cab.Result = g.getResult?.() || '*';
+    return copiar(XA.pgnLimpo(cab, (partida.length && !emLivre() ? partida : g.getHistorySANs()) || []), 'PGN');
+  }
+  async function carregar(texto) {
+    if (!texto) return falar(t().lVazio);
+    const caixa = () => [...(lateral()?.querySelectorAll('input[type="text"], textarea') || [])].find(e => visivel(e) && /PGN|FEN/i.test(e.placeholder || ''));
+    if (!caixa()) { achar(/^(nova an.lise|nuevo an.lisis|new analysis)/i)?.click(); await esperarAte(caixa, 2500); }
+    const e = caixa();
+    if (!e) return falar(t().semBotao);
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), 'value').set.call(e, texto);
+    e.dispatchEvent(new Event('input', { bubbles: true }));
+    await espera(250);
+    const b = achar(/^(carregar|cargar|load)$/i);
+    if (!b) return falar(t().semBotao);
+    b.click();
+    const ok = await esperarAte(() => !caixa(), 4000);
+    pintar(); resumo();
+    falar(ok ? t().lCarregado : t().lNao);
+  }
+  // Rows of the site's tournament tables that link to a tournament.
+  const torneios = () => [...document.querySelectorAll('main table tbody tr, #view table tbody tr, table tbody tr')].filter((x, i, a) => a.indexOf(x) === i && !painel?.contains(x)).map(tr => ({
+    texto: [...tr.children].map(td => td.innerText.replace(/\s+/g, ' ').trim()).filter(Boolean).join(', '),
+    link: [...tr.querySelectorAll('a[href]')].map(a => new URL(a.href)).find(u => u.origin === location.origin && /\/(play\/(arena|tournament)|tournament)\//.test(u.pathname))?.pathname
+  })).filter(x => x.link && x.texto);
+  function comandoTorneio(c) {
+    if (c === 'list') {
+      const ts = torneios();
+      if (!ts.length) { falar(t().tNenhum); return true; }
+      falar(fmt(t().tLista, ts.length)); ts.slice(0, 20).forEach((x, i) => falar(`${i + 1}: ${x.texto}`));
+      return true;
+    }
+    if (/^\d+$/.test(c)) {
+      const x = torneios()[+c - 1];
+      if (!x) { falar(t().tNum); return true; }
+      falar(fmt(t().navIndo, x.texto)); setTimeout(() => location.assign(x.link), 350);
+      return true;
+    }
+    return false;
+  }
+  const NAVEGA = { tournaments: 'tournaments', rush: 'rush', battle: 'battle', free: 'free', back: 'back', lobby: 'lobby', computer: 'computer', puzzles: 'puzzles', home: 'home', profile: 'profile', perfil: 'profile', settings: 'settings', statistics: 'statistics', archive: 'archive', friends: 'friends', amigos: 'friends', messages: 'messages' };
+  function comandoMenu(s) {
+    const [c0, a] = s.split(/\s+/), c = c0.toLowerCase();
+    if (!a && (c === 'notices' || c === 'dismiss')) return comandoAviso(c);
+    if (!a && (c === 'accept' || c === 'decline')) return void clicarBotao(c === 'accept' ? RE.aceitar : RE.recusar);
+    if (c === 'buttons' || (c === 'press' && a)) return comandoBotoes(c, a);
+    if (emTorneios() && !a && comandoTorneio(c)) return;
+    if (c === 'challenge') return navegar('challenge', a);
+    if (!a && (c === 'play' || c === 'online')) return navegar('play');
+    if (!a && Object.hasOwn(NAVEGA, c)) return navegar(NAVEGA[c]);
+    if (c === 'lang' && OPCOES.lingua.includes(a)) return mudar('lingua', a);
+    if (c === 'config') { partes.config.open = true; return document.getElementById('xa-cfg-lingua').focus(); }
+    if (['help', 'ajuda', 'ayuda', '?'].includes(c)) { mostrarAjuda(a === 'all' ? 'tudo' : area()); return partes.ajudaT.focus(); }
+    falar(t().menuSoNav);
   }
 
   function comando(bruto) {
     const s = bruto.trim();
+    if (emMenu()) return s ? comandoMenu(s) : undefined;
     // Enter on the empty field confirms a pending resignation and does nothing else.
+    if (!s && pendente.chave && Date.now() - pendente.em <= 10000) { const f = pendente.acao; pendente = { chave: '', em: 0 }; return f(); }
+    if (!s && saindo && Date.now() - saindo <= 10000) return comandoCorrida('exit');
     if (!s && pedindoEmpate && Date.now() - pedindoEmpate <= 10000) return empate();
     if (!s && desistir && Date.now() - desistir <= 10000) return desistencia();
     if (!s) return emOnline() && premoveMarcado(G()) ? cancelarPremove() : undefined;
     const g = G(); if (!g) return falar(t().semTab);
     const fen = g.getFEN(), [c0, a, resto] = s.split(/\s+/), c = c0.toLowerCase(), so = !a;
     if (c !== 'resign' && c !== 'desistir' && c !== 'abandonar') desistir = 0;
+    if (c !== 'exit' && c !== 'resign') saindo = 0;
+    if (c !== pendente.chave) pendente = { chave: '', em: 0 };
+    if (c !== 'draw') pedindoEmpate = 0;
     if (resto === undefined) {
       if (c === 'p' || c === 'piece') return falar(so || a.length === 1 ? XA.listarPecas(fen, a, cfg) : t().usoP);
       if (c === 's' || c === 'scan') return falar(/^[a-h1-8]$/i.test(a || '') ? XA.listarLinha(fen, a.toLowerCase(), cfg) : t().usoS);
@@ -883,7 +1244,17 @@
       }
       if (c === 'lang' && OPCOES.lingua.includes(a)) return mudar('lingua', a);
     }
-    if (so && ['back', 'lobby', 'computer', 'puzzles'].includes(c)) return navegar(c);
+    if (so && (c === 'notices' || c === 'dismiss')) return comandoAviso(c);
+    if (c === 'buttons' || (c === 'press' && a)) return comandoBotoes(c, a);
+    if (emArena() && comandoArena(c)) return;
+    if (emCorrida() && comandoCorrida(c, a)) return;
+    if (c === 'pgn' || c === 'fen') return exportar(c, a);
+    if (c === 'challenge') return navegar('challenge', a);
+    if (emLivre() && c === 'load') return carregar(s.slice(c0.length).trim());
+    if (emLivre() && so && c === 'new') { achar(/^(nova an.lise|nuevo an.lisis|new analysis)/i)?.click(); return falar(t().lInicio); }
+    if (so && Object.hasOwn(NAVEGA, c)) return navegar(NAVEGA[c]);
+    // After a game, "play" goes to the lobby.
+    if (so && c === 'play' && ['fim', 'fora'].includes(area())) return navegar('lobby');
     if (emRevisao()) {
       // Without a new game button on this screen, go to the lobby.
       if (c === 'new') return achar(RE.novo) ? void clicarBotao(RE.novo) : navegar('lobby');
@@ -899,7 +1270,6 @@
     } else if (c === 'stats') return falar(t().rSo);
     else if (['eval', 'best', 'lines', 'line', 'engine', 'main', 'analysis', 'errors'].includes(c)) return falar(t().aSo);
     else if (c === 'review') return acabou(g) && !emProblema() ? void clicarBotao(RE.irRevisao) : falar(situacao());
-    if (c !== 'draw') pedindoEmpate = 0;
     if (emOnline() && comandoOnline(c, s.slice(c0.length).trim())) return;
     if (emProblema()) {
       if (comandoProblema(c, s.slice(c0.length).trim())) return;
@@ -932,7 +1302,7 @@
       case 'rematch': case 'revanche': case 'revancha': return jogando(g) ? falar(situacao()) : void clicarBotao(RE.revanche);
       case 'new': return noEscolher() ? falar(resumoEscolha()) : jogando(g) ? falar(situacao()) : void clicarBotao(RE.novo);
       case 'draw': case 'abort': return falar(t().soHumano);
-      case 'config': case 'settings': partes.config.open = true; return document.getElementById('xa-cfg-lingua').focus();
+      case 'config': partes.config.open = true; return document.getElementById('xa-cfg-lingua').focus();
       case 'help': case 'ajuda': case 'ayuda': case '?': mostrarAjuda(area()); return partes.ajudaT.focus();
     }
     return tentar(s);
@@ -988,7 +1358,7 @@
 
   // Window capture: keeps the site shortcuts from receiving what is typed in the panel.
   function teclado(e) {
-    if (e.type === 'keydown' && e.altKey && e.shiftKey && e.code === 'KeyM' && painel && permitido()) {
+    if (e.type === 'keydown' && e.altKey && e.shiftKey && e.code === 'KeyM' && painel && (permitido() || emMenu())) {
       e.preventDefault(); e.stopImmediatePropagation(); campo.focus(); return;
     }
     if (!painel || !(e.target instanceof Node) || !painel.contains(e.target)) return;
@@ -1052,12 +1422,46 @@
 
   function vigiar() {
     if (!document.body) return;
+    const ativo = document.activeElement;
+    if (painel?.isConnected) {
+      // Focus on the page itself after a rebuild does not count as the player leaving the field.
+      if (ativo === campo) { focoNoCampo = true; perdeuEm = 0; }
+      else if (ativo && ativo !== document.body) focoNoCampo = false;
+      else if (focoNoCampo && !perdeuEm) perdeuEm = Date.now();
+    } else if (painel && painel.classList.contains('menu') === emMenu() && (emMenu() || (permitido() && G()?.getFEN))) {
+      // The site replaced the page content: put the same panel back, with what was typed.
+      document.body.prepend(painel);
+      if (focoNoCampo) campo.focus();
+    }
+    if (painel && Date.now() - tAvisos > 250) { tAvisos = Date.now(); vigiarAvisos(); }
+    if (emRevisao() && Date.now() - tTrava > 400) { tTrava = Date.now(); verTrava(); }
+    if (!emRevisao()) { jogoAberto = true; travaVista = false; }
+    if (!emCorrida()) K.fase = '';
+    // Pages without a game: a menu to get around by typing.
+    if (emMenu()) {
+      if (painel && !painel.classList.contains('menu')) { painel.remove(); painel = null; eraJogo = eraEscolha = eraSaguao = false; eraRevisao = ''; premove = sujeira = null; P = { e: '', fen: '', base: 0, sans: [] }; }
+      if (!painel || !painel.isConnected) { criar(); paginaVista = ''; return; }
+      if (paginaVista !== location.pathname) {
+        const primeira = !saudou;
+        paginaVista = location.pathname; saudou = true;
+        por(partes.estado, nomePagina());
+        mostrarAjuda(area());
+        if (primeira) falar(fmt(t().pronto, VERSAO));
+        // Only the entry pages take the focus: on the others the player came to read the page.
+        if (emRevisao()) falar(t().aBloq);
+        if (XA.ehEntrada(location.pathname)) { falar(fmt(t().menuInicio, nomePagina())); if (cfg.foco === 'sim') campo.focus(); }
+      }
+      return;
+    }
+    paginaVista = '';
+    if (painel?.classList.contains('menu')) { painel.remove(); painel = null; }
     const g = permitido() ? G() : null;
+    segurarTrava(!!g && !emProblema() && jogando(g));
     if (!g?.getFEN) { if (painel) { painel.remove(); painel = null; eraJogo = false; saudou = false; } return; }
     if (!painel || !painel.isConnected) { criar(); return; } // the live region must exist before speaking
     if (!saudou) { saudou = true; falar(fmt(t().pronto, VERSAO)); }
     if (emProblema() !== eraProblema) { eraProblema = emProblema(); eraJogo = eraEscolha = false; origem = null; P = { e: '', fen: '', base: 0, sans: [] }; }
-    const joga = !emProblema() && jogando(g);
+    const joga = !emProblema() && !emCorrida() && jogando(g);
     // When the game ends the site clears the player's color; keep the last known one.
     const cor = g.getPlayingAs?.();
     if (cor) minhaCor = cor;
@@ -1069,13 +1473,31 @@
       const h = g.getHistorySANs() || [];
       if (h.length && h[h.length - 1] === g.getLastMove?.()?.san && h.length >= partida.length) { if (h.join() !== partida.join()) classes = []; partida = h.slice(); }
     } else { partida = []; classes = []; }
-    if (tela && tela !== eraRevisao) { falar(fmt(tela === 'analise' ? t().aInicio : t().rInicio, resultado())); if (cfg.foco === 'sim') campo.focus(); }
+    if (tela && tela !== eraRevisao) { falar(emLivre() ? t().lInicio : fmt(tela === 'analise' ? t().aInicio : t().rInicio, resultado())); if (cfg.foco === 'sim') campo.focus(); }
     eraRevisao = tela;
     const saguao = noSaguao(g);
+    if (querSaguao === null) {
+      try { querSaguao = Date.now() - (+sessionStorage.getItem('xa-saguao') || 0) < 20000; sessionStorage.removeItem('xa-saguao'); } catch { querSaguao = false; }
+      if (querSaguao) querSaguao = Date.now();
+    }
+    if (querSaguao && Date.now() - querSaguao > 8000) querSaguao = false;
+    if (querSaguao && !joga && emArena() && (botaoArena(RE_ENTRAR) || botaoArena(RE_SAIR) || botaoArena(RE_PROX))) {
+      querSaguao = false;
+      // Leaves the tournament tab only if the player is not in it.
+      if (botaoArena(RE_ENTRAR) && abaNova()) { falar(t().arReabriu); abaNova().click(); return; }
+      falar(t().arInscrito);
+    }
+    const arena = emArena() && !joga && !querSaguao ? location.pathname : '';
+    if (arena && !eraArena && !eraJogo && !textoArena() && Date.now() - (tArena = tArena || Date.now()) < 5000) { eraArena = ''; } else {
+    if (arena && !eraArena && !eraJogo) { falar(`${t().locais.arena}. ${textoArena()}`); if (cfg.foco === 'sim') campo.focus(); }
+    if (!querSaguao || !emArena()) eraArena = emArena() ? location.pathname : '';
+    tArena = 0;
+    }
     const pers = saguao && personalizado();
     if (saguao && (!eraSaguao || pers !== eraPers)) { falar(textoSaguao()); if (cfg.foco === 'sim') campo.focus(); }
     eraSaguao = saguao; eraPers = pers;
-    if (emProblema()) vigiarProblema(g);
+    if (emCorrida()) vigiarCorrida(g);
+    else if (emProblema()) vigiarProblema(g);
     else if (joga && !eraJogo) {
       sans = (g.getHistorySANs() || []).slice();
       ratingInicial = rating('bottom')?.valor || 0;
@@ -1103,9 +1525,9 @@
       } else if (premove && agora.length > sans.length) premove = null;
       sans = agora;
       if (!joga) premove = sujeira = null;
-      if (!joga) { origem = null; falar(resultado()); if (emOnline()) ratingDoFim(); }
+      if (!joga) { origem = null; falar(resultado()); pendente = { chave: '', em: 0 }; if (emOnline()) ratingDoFim(); if (emArena()) setTimeout(() => { if (emArena() && !jogando(G())) falar(textoArena()); }, 2500); }
     }
-    const escolhendo = !emProblema() && noEscolher();
+    const escolhendo = !emProblema() && !emCorrida() && noEscolher();
     if (escolhendo) tempoUsado = texto1(botaoTempo().find(selecionado)) || tempoUsado;
     if (escolhendo && !eraEscolha && !trocando) { falarEscolha(); if (cfg.foco === 'sim') campo.focus(); }
     eraEscolha = escolhendo;

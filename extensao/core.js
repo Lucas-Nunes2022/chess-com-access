@@ -171,6 +171,27 @@
     return r.lance || r.erro.startsWith(tx(c).ambiguo) ? r : acharLance(texto, pseudo(fen, cor, true), c);
   }
 
+  // Pages without a game where the panel is just a menu of commands.
+  const semLingua = caminho => caminho.replace(/^\/[a-z]{2}(-[A-Z]{2})?(?=\/|$)/, '') || '/';
+  const ehMenu = caminho => /^\/(home|play|puzzles|friends|settings(\/.*)?|messages(\/.*)?|member\/[^/]+(\/.*)?|stats(\/.*)?|games\/archive(\/.*)?|tournaments(\/.*)?|tournament\/.+)?\/?$/.test(semLingua(caminho));
+  const ehEntrada = caminho => /^\/(home|play)?\/?$/.test(semLingua(caminho));
+
+  // Clean PGN: headers and moves, without clocks, comments or drawings.
+  function pgnLimpo(cab, sans) {
+    const ordem = ['Event', 'Site', 'Date', 'Round', 'White', 'Black', 'Result'];
+    const ks = [...ordem, ...Object.keys(cab).filter(k => !ordem.includes(k))].filter(k => cab[k] !== undefined && cab[k] !== '');
+    const esc = v => String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+    const res = cab.Result || '*', linhas = [];
+    let l = '';
+    const pal = [];
+    // A game may start from a position with Black to move.
+    const fen = (cab.FEN || '').split(' '), preta = fen[1] === 'b' ? 1 : 0, n0 = parseInt(fen[5], 10) || 1;
+    sans.forEach((s, i) => { const k = i + preta; if (!(k % 2)) pal.push(`${n0 + k / 2}.`); else if (!i) pal.push(`${n0}...`); pal.push(s); });
+    for (const x of [...pal, res]) { if (l && l.length + 1 + x.length > 80) { linhas.push(l); l = x; } else l = l ? l + ' ' + x : x; }
+    if (l) linhas.push(l);
+    return ks.map(k => `[${k} "${esc(cab[k])}"]`).join('\n') + '\n\n' + linhas.join('\n') + '\n';
+  }
+
   // Where "back" goes: from a finished game's analysis or review, to that game. Otherwise null.
   function paginaDaPartida(caminho) {
     const m = caminho.match(/^(\/[a-z]{2}(?:-[A-Z]{2})?)?\/analysis\/game\/(live|daily|computer)\/([\w-]+)/);
@@ -182,27 +203,33 @@
   const POS = ['m', 'p', 'p N', 'p n', 'p X', 'p x', 's e', 's 4', 'b', 'b e4'];
   const REVER = ['prev', 'next', 'first', 'end'];
   const AREAS = {
-    saguao: ['time 5+3', 'time 30s', 'time', 'play', 'casual', 'rated', 'cancel', 'rating'],
+    saguao: ['event', 'time 5+3', 'time 30s', 'time', 'play', 'casual', 'rated', 'cancel', 'rating'],
     escolha: ['play', 'bot', 'bot june', 'time', 'time 10', 'time 15+10', 'time 0', 'color w', 'color b', 'color r'],
     bot: [...LANCES, 'l', 'c', 'o', 't', ...POS, ...REVER, 'takeback', 'resign'],
     online: [...LANCES, 'premove', 'l', 'c', 'o', 'rating', 't', ...POS, ...REVER, 'cancel', 'draw', 'accept', 'decline', 'takeback', 'abort', 'resign'],
-    fim: ['r', 'rating', 'rematch', 'rematch swap', 'new', 'review', ...REVER, 'l', 'c', 'o', ...POS],
+    fim: ['r', 'rating', 'rematch', 'rematch swap', 'new', 'review', 'pgn', 'pgn full', 'fen', ...REVER, 'l', 'c', 'o', ...POS],
     tema: ['theme', 'theme garfo', 'play'],
     problema: [...LANCES, 'hint', 'v', 'retry', 'next#2', 'l', 't', ...POS],
-    revisao: ['stats', 'errors', 'play', 'next#3', 'prev', 'first', 'end', 'l', 'r', ...POS, 'analysis', 'new'],
-    analise: ['eval', 'best', 'lines', 'line 2', 'errors', 'e4#2', 'main', 'engine', ...REVER, 'l', 'r', ...POS, 'review', 'new'],
+    revisao: ['stats', 'errors', 'play', 'next#3', 'prev', 'first', 'end', 'l', 'r', ...POS, 'analysis', 'pgn', 'pgn full', 'fen', 'new'],
+    analise: ['eval', 'best', 'lines', 'line 2', 'errors', 'e4#2', 'main', 'engine', ...REVER, 'l', 'r', ...POS, 'review', 'pgn', 'pgn full', 'fen', 'new'],
+    menu: ['play'],
+    arena: ['join', 'clock', 'standings', 'next#4', 'leave', 'r', 'l', ...POS, 'pgn', 'pgn full', 'fen'],
+    torneios: ['list', '1', 'play'],
+    corridaInicio: ['rush 3', 'rush 5', 'rush survival', 'play', 'score'],
+    corrida: [...LANCES, 'score', 'clock', 'l', ...POS, 'exit'],
+    livre: ['load', 'eval', 'best', 'lines', 'line 2', 'engine', 'e4#2', ...REVER, 'l', ...POS, 'fen', 'pgn', 'pgn full', 'new'],
     busca: ['cancel', 'rating'],
     fora: []
   };
-  const NAV = ['back', 'lobby', 'computer', 'puzzles'];
-  const GERAL = ['config', 'help', 'help all', 'lang pt', 'lang es', 'lang en'];
+  const NAV = ['back', 'lobby', 'computer', 'puzzles', 'home', 'profile', 'statistics', 'archive', 'friends', 'messages', 'tournaments', 'rush', 'battle', 'free', 'challenge nome', 'settings'];
+  const GERAL = ['notices', 'dismiss', 'config', 'help', 'help all', 'lang pt', 'lang es', 'lang en'];
   function ajuda(area, c) {
     const lista = tx(c).ajuda;
     if (!AREAS[area]) return lista;
     const chaves = T.pt.ajuda.map(x => x.split(': ')[0]);
     // No screen changes in the middle of a game.
-    const nav = ['bot', 'online', 'busca'].includes(area) ? [] : NAV;
-    return [...AREAS[area], ...nav, ...GERAL].map(k => {
+    const nav = ['bot', 'online', 'busca', 'corrida'].includes(area) ? [] : NAV;
+    return [...AREAS[area], ...nav, ...(nav.length ? ['buttons', 'press 2'] : []), ...GERAL].map(k => {
       const [nome, n] = k.split('#');
       let i = -1;
       for (let j = 0; j < (+n || 1); j++) i = chaves.indexOf(nome, i + 1);
@@ -298,6 +325,6 @@
     return -1;
   }
 
-  const api = { paginaDaPartida, classeDaCor, RUINS, AREAS, ajuda, falarNota, pseudo, acharPremove, lerRating, falarRating, ehRitmo, ritmo, tempo, acharNome, COLUNAS, tx, padrao, validar, lerFen, casa, coluna, descrever, rotuloCasa, falarSan, falarLance, uci, acharLance, pecasDaCor, lado, listarPecas, listarLinha, raio };
+  const api = { pgnLimpo, ehMenu, ehEntrada, paginaDaPartida, classeDaCor, RUINS, AREAS, ajuda, falarNota, pseudo, acharPremove, lerRating, falarRating, ehRitmo, ritmo, tempo, acharNome, COLUNAS, tx, padrao, validar, lerFen, casa, coluna, descrever, rotuloCasa, falarSan, falarLance, uci, acharLance, pecasDaCor, lado, listarPecas, listarLinha, raio };
   if (typeof module !== 'undefined') module.exports = api; else raiz.XA = api;
 })(typeof window !== 'undefined' ? window : globalThis);
