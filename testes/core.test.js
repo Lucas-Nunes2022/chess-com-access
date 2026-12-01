@@ -117,3 +117,48 @@ t('rating and its change', () => {
   a.equal(f('(628)', ''), '628'); a.equal(f('628', '+0'), '628, sem mudança'); a.equal(f('', ''), '');
   a.equal(f('628', '+228', 'en'), '628, plus 228'); a.equal(f('478', '-21', 'es'), '478, menos 21');
 });
+t('premoves', () => {
+  const p = (s, fen, cor = 'w', l = 'en') => X.acharPremove(s, fen, cor, C({ letras: l }));
+  const ir = (s, r, fen, cor, l) => { const m = p(s, fen, cor, l).lance; a.equal(m && m.from + m.to + (m.promotion || ''), r, s); };
+  ir('e4', 'e2e4', INI); ir('nf3', 'g1f3', INI); ir('Cf3', 'g1f3', INI, 'w', 'pt'); ir('e2e4', 'e2e4', INI); ir('e5', 'e7e5', INI, 'b'); ir('nf6', 'g8f6', INI, 'b');
+  ir('exd3', 'e2d3', INI); ir('bb5', 'f1b5', INI); ir('00', 'e1g1', INI); ir('000', 'e8c8', INI, 'b');
+  // Two knights reach d2: it must ask, never guess.
+  const dois = '4k3/8/8/8/8/5N2/8/1N2K3 b - - 0 1';
+  a.ok(p('nd2', dois).erro); ir('nbd2', 'b1d2', dois); ir('f3d2', 'f3d2', dois);
+  // A piece that can go there now wins over a blocked one.
+  const torres = '4k3/8/8/8/8/8/8/R2QK2R b - - 0 1';
+  ir('rf1', 'h1f1', torres);
+  // Recapture on a square held by an own piece.
+  ir('Qxd4', 'd1d4', '4k3/8/8/8/3P4/8/8/3QK3 b - - 0 1');
+  ir('a8', 'a7a8q', '4k3/P7/8/8/8/8/8/4K3 b - - 0 1'); ir('a8=N', 'a7a8n', '4k3/P7/8/8/8/8/8/4K3 b - - 0 1');
+  a.ok(p('e5', INI).erro); a.ok(p('Ke4', INI).erro); a.ok(p('xyz', INI).erro);
+});
+t('help by area', () => {
+  for (const l in I.T) {
+    const c = C({ lingua: l });
+    for (const a1 of Object.keys(X.AREAS)) { a.ok(I.T[l].areas[a1], a1); for (const x of X.ajuda(a1, c)) a.ok(x, a1); a.equal(new Set(X.ajuda(a1, c)).size, X.ajuda(a1, c).length, a1); }
+    a.equal(X.ajuda('tudo', c).length, I.T[l].ajuda.length);
+    // Same commands in the same order in every language (only the theme example differs).
+    a.deepEqual(I.T[l].ajuda.map(x => x.split(': ')[0].replace(/^theme .*/, 'theme x')), I.T.pt.ajuda.map(x => x.split(': ')[0].replace(/^theme .*/, 'theme x')));
+  }
+  // Engine commands never show up in a game's help, and game commands never in the lobby.
+  for (const k of ['bot', 'online', 'problema']) for (const x of X.ajuda(k, C())) a.ok(!/^(eval|best|lines|line|engine):/.test(x), x);
+  for (const x of X.ajuda('saguao', C())) a.ok(!/^(resign|draw|takeback|e4):/.test(x), x);
+  const todas = new Set(Object.keys(X.AREAS).flatMap(k => X.ajuda(k, C())));
+  a.deepEqual(I.T.pt.ajuda.filter(x => !todas.has(x)), []);
+});
+t('evaluation in words', () => {
+  const f = (s, l = 'pt') => X.falarNota(s, C({ lingua: l }));
+  a.equal(f('+0.37'), 'Brancas mais 0.37'); a.equal(f('-1.50'), 'Pretas mais 1.50'); a.equal(f('\u22121.50'), 'Pretas mais 1.50'); a.equal(f('0.00'), 'igual'); a.equal(f('+0.00'), 'igual');
+  a.equal(f('M3'), 'mate em 3 para as brancas'); a.equal(f('-M2'), 'mate em 2 para as pretas'); a.equal(f('+M1', 'en'), 'mate in 1 for white'); a.equal(f('-0.2', 'es'), 'Negras más 0.2');
+});
+t('classification from the icon color', () => {
+  const r = { '#FA412D': 'capivarada', 'rgb(250, 65, 45)': 'capivarada', 'rgba(255, 164, 89, 1)': 'erro', '#749BBF': 'otimo', 'rgb(213, 164, 125)': 'livro', '#008CD1': 'habilidade', 'rgb(0, 0, 0)': '', 'var(--x)': '', '': '' };
+  for (const k in r) a.equal(X.classeDaCor(k), r[k], k);
+  for (const l in I.T) for (const k of ['brilhante', 'otimo', 'livro', 'melhor', 'bom', 'imprecisao', 'erro', 'chance', 'capivarada', 'habilidade']) a.ok(I.T[l].classes[k], l + k);
+});
+t('back from the analysis goes to the game, and never during one', () => {
+  a.equal(X.paginaDaPartida('/analysis/game/live/123/review'), '/game/live/123'); a.equal(X.paginaDaPartida('/analysis/game/live/123/analysis'), '/game/live/123');
+  a.equal(X.paginaDaPartida('/pt/analysis/game/daily/9'), '/pt/game/daily/9'); a.equal(X.paginaDaPartida('/analysis/game/computer/abc-1/review'), null); a.equal(X.paginaDaPartida('/play/online'), null);
+  for (const k of Object.keys(X.AREAS)) a.equal(X.ajuda(k, C()).some(x => x.startsWith('back: ')), !['bot', 'online', 'busca'].includes(k), k);
+});

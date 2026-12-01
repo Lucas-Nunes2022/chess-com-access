@@ -16,10 +16,10 @@ Unofficial browser extension that lets blind players play on chess.com with a sc
 
 ## What it does not do
 
-- No chess engine, evaluation, best move, hints or threat detection of its own. In puzzles, `hint` and `v` press the site's own hint and solution buttons, and the site decides whether a move is right. These two commands do nothing in games.
+- No chess engine, evaluation, best move, hints or threat detection of its own, and nothing of the kind during games. In puzzles, `hint` and `v` press the site's own hint and solution buttons, and the site decides whether a move is right. These two commands do nothing in games.
 - It never chooses a move: every move comes from a command or square selection made by the player.
 - No data collection: the extension's code makes no network requests. It only stores the user's settings, in the browser's local storage.
-- It runs on bot games, online games and puzzles (custom and rated). Puzzle Rush, Puzzle Battle and the free analysis board are left out. The site's own game review is read aloud, and only for games that have already ended. **Chess.com has not authorized this extension.** Its rules restrict extensions and third-party software, so use it at your own risk.
+- It runs on bot games, online games and puzzles (custom and rated). Puzzle Rush, Puzzle Battle and the free analysis board are left out. The site's own game review and analysis (including its engine lines) are read aloud, and only for games that have already ended. **Chess.com has not authorized this extension.** Its rules restrict extensions and third-party software, so use it at your own risk.
 
 ## How it works
 
@@ -32,7 +32,7 @@ It runs in the page (`"world": "MAIN"`) and uses two things:
 
 ## Status
 
-Early prototype, 0.5.2. Interface in Portuguese, Spanish and English. Pure logic has automated tests, and the interface was tested on a simulated board. On the real site, earlier versions were used with a screen reader in bot games and in one complete online game. Still to be verified there with this version: clocks in a live game, the review, draw offers, rated puzzles, promotion, Spanish, and some of the settings.
+Early prototype, 0.7.7. Interface in Portuguese, Spanish and English. Pure logic has automated tests, and the interface was tested on a simulated board. On the real site, earlier versions were used with a screen reader in bot games and in complete online games, including promotion, clocks and the rating change. Still to be verified there with this version: premoves, engine lines and move classifications in the analysis, draw offers, rated puzzles, Spanish, and some of the settings.
 
 ## Privacy
 
@@ -80,7 +80,10 @@ Extensão não oficial para pessoas cegas jogarem no chess.com com leitor de tel
 | `takeback` / `resign` | volta lance / desiste (Enter de novo confirma) |
 | `config` | configurações: casas (a4, ana 4, alfa 4), estilo dos lances, letras, peças, cores |
 | `lang pt`, `lang es`, `lang en` | língua |
-| `help` | ajuda |
+| `back` | tela anterior; da análise ou revisão, volta à partida (não durante o jogo) |
+| `lobby` / `computer` / `puzzles` | saguão / bots / problemas (não durante o jogo) |
+| `help` | ajuda da área em que você está |
+| `help all` | todos os comandos |
 
 O roque aceita `O-O`, `0-0`, `oo` ou `00` (grande: `000`). Minúsculas valem: `bb5` é bispo. Só em `bc3`, se o peão b puder capturar em c3, o peão tem preferência; use `Bc3` para garantir o bispo. Em português, o mesmo vale para C e D.
 
@@ -94,7 +97,9 @@ Em `https://www.chess.com/play/online`:
 | `time 5+3`, `time 30s`, `time 3d` | escolhe o ritmo **e lança o desafio** |
 | `play` | lança com o ritmo marcado |
 | `rated` / `casual` | com / sem rating |
-| `cancel` | cancela a busca |
+| um lance na vez do oponente | premove, se estiver ativado no site; outro lance troca |
+| Enter vazio | cancela o premove |
+| `cancel` | cancela a busca ou o premove |
 | `rating` | seu rating e o do oponente, com a diferença da partida |
 | `abort` / `draw` / `accept` / `decline` | abortar / propor empate / aceitar / recusar |
 
@@ -105,8 +110,21 @@ Só em partidas terminadas, lendo o que o próprio site mostra.
 | Digite | Resultado |
 |---|---|
 | `stats` | precisão e contagem de lances |
+| `errors` | imprecisões, erros e capivaradas marcados pelo site |
 | `next`, `prev`, `first`, `end` | lance com o comentário do site |
 | `new` | nova partida |
+| `analysis` / `review` | abre a análise / a revisão do site |
+
+### Análise da partida terminada
+
+| Digite | Resultado |
+|---|---|
+| `eval` / `best` | avaliação / melhor lance, do site |
+| `lines` / `line 2` | todas as linhas / a linha 2 inteira |
+| um lance | testa o lance |
+| `main` | volta à partida |
+| `engine` | liga ou desliga a engine do site |
+| `next`, `prev`, `first`, `end` | percorre |
 
 ### Problemas
 

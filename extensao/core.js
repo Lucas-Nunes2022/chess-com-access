@@ -131,6 +131,104 @@
     return { lance: r[0] };
   }
 
+  // Moves a piece could make after some unknown opponent move. With "livre", blockers are ignored.
+  function pseudo(fen, cor, livre) {
+    const casas = lerFen(fen), r = [], fr = cor === 'w' ? 1 : -1, base = cor === 'w' ? '1' : '8';
+    const dentro = (f, n) => f >= 0 && f < 8 && n >= 1 && n <= 8;
+    const DIR = { b: [[1, 1], [1, -1], [-1, 1], [-1, -1]], r: [[1, 0], [-1, 0], [0, 1], [0, -1]] };
+    DIR.q = DIR.k = [...DIR.b, ...DIR.r];
+    DIR.n = [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]];
+    for (const from in casas) {
+      const { t, c } = casas[from];
+      if (c !== cor) continue;
+      const f = COLUNAS.indexOf(from[0]), n = +from[1];
+      const add = (to, san = '') => {
+        if (t === 'p' && (to[1] === '8' || to[1] === '1')) for (const promotion of 'qrbn') r.push({ from, to, piece: t, san, promotion });
+        else r.push({ from, to, piece: t, san });
+      };
+      if (t === 'p') {
+        if (dentro(f, n + fr)) add(COLUNAS[f] + (n + fr));
+        if (n === (cor === 'w' ? 2 : 7) && (livre || !casas[COLUNAS[f] + (n + fr)])) add(COLUNAS[f] + (n + 2 * fr));
+        for (const d of [-1, 1]) if (dentro(f + d, n + fr)) add(COLUNAS[f + d] + (n + fr));
+        continue;
+      }
+      for (const [df, dn] of DIR[t]) for (let k = 1; k === 1 || 'brq'.includes(t); k++) {
+        const x = f + df * k, y = n + dn * k;
+        if (!dentro(x, y)) break;
+        add(COLUNAS[x] + y);
+        if (!livre && casas[COLUNAS[x] + y]) break;
+      }
+      if (t === 'k' && from === 'e' + base) for (const [torre, para, san] of [['h', 'g', 'O-O'], ['a', 'c', 'O-O-O']]) {
+        const p = casas[torre + base];
+        if (p && p.t === 'r' && p.c === cor) add(para + base, san);
+      }
+    }
+    return r;
+  }
+  // First what is possible now, then what may become possible. Never guesses between two pieces.
+  function acharPremove(texto, fen, cor, c) {
+    const r = acharLance(texto, pseudo(fen, cor, false), c);
+    return r.lance || r.erro.startsWith(tx(c).ambiguo) ? r : acharLance(texto, pseudo(fen, cor, true), c);
+  }
+
+  // Where "back" goes: from a finished game's analysis or review, to that game. Otherwise null.
+  function paginaDaPartida(caminho) {
+    const m = caminho.match(/^(\/[a-z]{2}(?:-[A-Z]{2})?)?\/analysis\/game\/(live|daily|computer)\/([\w-]+)/);
+    return m && m[2] !== 'computer' ? `${m[1] || ''}/game/${m[2]}/${m[3]}` : null;
+  }
+
+  // Help by area. Entries are found by their command; "next#2" is the second "next" entry.
+  const LANCES = ['e4', 'Nf3', 'e2e4', '00', '000', 'a8=Q'];
+  const POS = ['m', 'p', 'p N', 'p n', 'p X', 'p x', 's e', 's 4', 'b', 'b e4'];
+  const REVER = ['prev', 'next', 'first', 'end'];
+  const AREAS = {
+    saguao: ['time 5+3', 'time 30s', 'time', 'play', 'casual', 'rated', 'cancel', 'rating'],
+    escolha: ['play', 'bot', 'bot june', 'time', 'time 10', 'time 15+10', 'time 0', 'color w', 'color b', 'color r'],
+    bot: [...LANCES, 'l', 'c', 'o', 't', ...POS, ...REVER, 'takeback', 'resign'],
+    online: [...LANCES, 'premove', 'l', 'c', 'o', 'rating', 't', ...POS, ...REVER, 'cancel', 'draw', 'accept', 'decline', 'takeback', 'abort', 'resign'],
+    fim: ['r', 'rating', 'rematch', 'rematch swap', 'new', 'review', ...REVER, 'l', 'c', 'o', ...POS],
+    tema: ['theme', 'theme garfo', 'play'],
+    problema: [...LANCES, 'hint', 'v', 'retry', 'next#2', 'l', 't', ...POS],
+    revisao: ['stats', 'errors', 'play', 'next#3', 'prev', 'first', 'end', 'l', 'r', ...POS, 'analysis', 'new'],
+    analise: ['eval', 'best', 'lines', 'line 2', 'errors', 'e4#2', 'main', 'engine', ...REVER, 'l', 'r', ...POS, 'review', 'new'],
+    busca: ['cancel', 'rating'],
+    fora: []
+  };
+  const NAV = ['back', 'lobby', 'computer', 'puzzles'];
+  const GERAL = ['config', 'help', 'help all', 'lang pt', 'lang es', 'lang en'];
+  function ajuda(area, c) {
+    const lista = tx(c).ajuda;
+    if (!AREAS[area]) return lista;
+    const chaves = T.pt.ajuda.map(x => x.split(': ')[0]);
+    // No screen changes in the middle of a game.
+    const nav = ['bot', 'online', 'busca'].includes(area) ? [] : NAV;
+    return [...AREAS[area], ...nav, ...GERAL].map(k => {
+      const [nome, n] = k.split('#');
+      let i = -1;
+      for (let j = 0; j < (+n || 1); j++) i = chaves.indexOf(nome, i + 1);
+      return lista[i];
+    });
+  }
+  // The site marks each move with an icon; its color tells the classification. Unknown colors say nothing.
+  const CORES = { '#26c2a3': 'brilhante', '#749bbf': 'otimo', '#d5a47d': 'livro', '#81b64c': 'melhor', '#95b776': 'bom', '#f7c631': 'imprecisao', '#ffa459': 'erro', '#ff7769': 'chance', '#fa412d': 'capivarada', '#008cd1': 'habilidade' };
+  const RUINS = ['imprecisao', 'erro', 'chance', 'capivarada'];
+  function classeDaCor(cor) {
+    const m = (cor || '').match(/^rgba?\((\d+), *(\d+), *(\d+)/);
+    const hex = m ? '#' + m.slice(1, 4).map(x => (+x).toString(16).padStart(2, '0')).join('') : (cor || '').trim().toLowerCase();
+    return CORES[hex] || '';
+  }
+
+  // "+0.07", "-1.5", "0.00", "M3", "-M2": from White's point of view, as the site shows it.
+  function falarNota(s, c) {
+    const t = tx(c), x = (s || '').replace(/[\u2212\u2013]/g, '-').trim();
+    const mate = x.match(/^([+-]?)M(\d+)$/i);
+    if (mate) return t.aMate.replace('{0}', mate[2]).replace('{1}', (mate[1] === '-' ? t.pretas : t.brancas).toLowerCase());
+    const n = x.match(/^([+-]?)(\d+(?:[.,]\d+)?)$/);
+    if (!n) return x;
+    if (!parseFloat(n[2].replace(',', '.'))) return t.aIgual;
+    return t.aVant.replace('{0}', n[1] === '-' ? t.pretas : t.brancas).replace('{1}', t.ratMais.replace('{0}', n[2]));
+  }
+
   // List of lines such as "knights: b1, g1" for one color.
   function pecasDaCor(fen, cor, c, tipos = 'kqrbnp') {
     const casas = lerFen(fen), r = [];
@@ -200,6 +298,6 @@
     return -1;
   }
 
-  const api = { lerRating, falarRating, ehRitmo, ritmo, tempo, acharNome, COLUNAS, tx, padrao, validar, lerFen, casa, coluna, descrever, rotuloCasa, falarSan, falarLance, uci, acharLance, pecasDaCor, lado, listarPecas, listarLinha, raio };
+  const api = { paginaDaPartida, classeDaCor, RUINS, AREAS, ajuda, falarNota, pseudo, acharPremove, lerRating, falarRating, ehRitmo, ritmo, tempo, acharNome, COLUNAS, tx, padrao, validar, lerFen, casa, coluna, descrever, rotuloCasa, falarSan, falarLance, uci, acharLance, pecasDaCor, lado, listarPecas, listarLinha, raio };
   if (typeof module !== 'undefined') module.exports = api; else raiz.XA = api;
 })(typeof window !== 'undefined' ? window : globalThis);

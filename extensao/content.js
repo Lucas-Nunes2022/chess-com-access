@@ -4,11 +4,12 @@
   'use strict';
   if (window.__xaCarregado) return;
   window.__xaCarregado = true;
-  const VERSAO = '0.5.2';
+  const VERSAO = '0.7.7';
   const XA = window.XA, OPCOES = window.XAI.OPCOES, LINGUAS = window.XAI.T;
   // Puzzle Rush, Puzzle Battle and the free analysis board are deliberately left out.
   // Review pages are allowed only for games that have already ended.
   const emRevisao = () => /^\/([a-z]{2}(-[A-Z]{2})?\/)?analysis\/game\/(live|daily|computer)\/[\w-]+/.test(location.pathname);
+  const emAnalise = () => emRevisao() && (/\/analysis\/?$/.test(location.pathname) || (!!document.querySelector('.engine-lines-with-options-component') && !document.querySelector('.move-feedback-box-component')));
   const revisaoLiberada = () => emRevisao() && ['1-0', '0-1', '1/2-1/2'].includes(document.querySelector('wc-chess-board')?.game?.getResult?.());
   const emProblema = () => /^\/([a-z]{2}(-[A-Z]{2})?\/)?puzzles\/(learning|rated)\b/.test(location.pathname);
   const emOnline = () => /^\/([a-z]{2}(-[A-Z]{2})?\/)?(play\/online|game)\b/.test(location.pathname);
@@ -18,13 +19,15 @@
   let painel, campo, log, tab, tabela, partes = {}, botoes = {}, celulas = {};
   let casaFoco = 'e4', origem = null, virado = null, ocupado = false, desistir = 0;
   let sans = [], fenVisto = '', eraJogo = false, eraEscolha = false, trocando = false, tempoUsado = '', saudou = false, minhaCor = 0, ultimaCorMontada = 0;
-  let P = { e: '', fen: '', base: 0, sans: [] }, eraProblema = false, tentandoDeNovo = false, pedindoEmpate = 0, eraSaguao = false, eraRevisao = false, passoAtual = 0;
+  let P = { e: '', fen: '', base: 0, sans: [] }, eraProblema = false, tentandoDeNovo = false, pedindoEmpate = 0, eraSaguao = false, eraRevisao = '', passoAtual = 0, premove = null, sujeira = null, ratingInicial = 0, eraPers = false, areaVista = '', partida = [], classes = [];
   let varre = { chave: '', i: -1 }, tRever = 0, tResumo = 0;
 
   const t = () => XA.tx(cfg);
   const fmt = (s, ...a) => s.replace(/\{(\d)\}/g, (_, i) => a[i]);
   const board = () => document.querySelector('wc-chess-board');
   const G = () => board()?.game;
+  // Whose turn it is: the position itself is the authority; the site's own flag may lag behind it.
+  const vezDe = g => { const v = (g?.getFEN?.() || '').split(' ')[1]; return v === 'w' ? 1 : v === 'b' ? 2 : g?.getTurn?.(); };
   const el = (n, p, ...f) => { const e = Object.assign(document.createElement(n), p); e.append(...f); return e; };
   const espera = ms => new Promise(r => setTimeout(r, ms));
   const por = (e, s) => { if (e && e.textContent !== s) e.textContent = s; };
@@ -46,6 +49,8 @@
     dica2: /^(lance|jugada|movimiento|move)$/i,
     retry: /^(tentar novamente|reintentar|intentar de nuevo|int.ntalo de nuevo|retry|try again)$/i,
     solucao: /^(mostrar solu..o|ver solu..o|mostrar soluci.n|ver soluci.n|show solution|view solution)$/i,
+    irAnalise: /^(ir para a an.lise|ir al an.lisis|go to analysis|analysis|an.lise)$/i,
+    irRevisao: /^(revis.o da partida|revisar|revisi.n de la partida|game review|review)$/i,
     proximo: /^(pr.ximo problema|siguiente problema|next puzzle)$/i,
     // After an aborted game the site offers "New Game" instead of "New Bot".
     novo: /^((nova|novo|nueva|nuevo|new) \d.*|(novo|nuevo|new) (bot|oponente|rival|opponent)|new game|novo jogo|nova partida|nueva partida|nuevo juego)$/i
@@ -68,7 +73,7 @@
   const noEscolher = () => !!lateral()?.querySelector('.play-side-selector-option') && !!lateral().querySelector('li.bot-component');
   const textoCoach = () => (lateral()?.querySelector('.rated-sidebar-coach .coach-feedback-detail-text')?.innerText || '').replace(/\s+/g, ' ').trim();
   // Rated puzzles may let the player move again right after a mistake.
-  const podeRepetir = g => !!g && estadoP(g) === 'errado' && g.getMode?.().name === 'playing' && g.getTurn() === g.getPlayingAs?.();
+  const podeRepetir = g => !!g && estadoP(g) === 'errado' && g.getMode?.().name === 'playing' && vezDe(g) === g.getPlayingAs?.();
   // The site judges the puzzle: red heading is wrong, green is solved, grey is not solved.
   function estadoP(g) {
     const cab = lateral()?.querySelector('.section-heading-component')?.getAttribute('class') || '';
@@ -108,22 +113,26 @@
   }
 
   // The history is not a live region: trimming old items must not trigger re-reading.
-  // Announcements alternate between two regions, so repeated text is read too.
+  // Announcements rotate among six regions, each cleared after a second: repeated text is read,
+  // and fast announcements do not erase one another before the screen reader gets them.
   function falar(s) {
     if (!log || !s) return;
     log.append(el('div', { textContent: s }));
     while (log.childElementCount > 30) log.firstChild.remove();
     log.scrollTop = log.scrollHeight;
     fila.push(s);
-    if (!tFila) tFila = setTimeout(anunciar, 120);
+    if (!tFila) tFila = setTimeout(anunciar, 40);
   }
   function anunciar() {
     tFila = 0;
     if (!painel || !fila.length) { fila = []; return; }
-    vivas[vez].textContent = '';
-    vez = 1 - vez;
-    vivas[vez].textContent = fila.join('. ');
+    vez = (vez + 1) % vivas.length;
+    const v = vivas[vez], texto = fila.join('. ');
     fila = [];
+    v.textContent = texto;
+    v.dataset.n = String(+(v.dataset.n || 0) + 1);
+    const n = v.dataset.n;
+    setTimeout(() => { if (v.dataset.n === n) v.textContent = ''; }, 1000);
   }
 
   function criar() {
@@ -131,7 +140,7 @@
     const h = (n, s) => el('h' + n, { textContent: s });
     const antigo = painel;
     log = el('div', { id: 'xa-log' });
-    vivas = [0, 1].map(() => {
+    vivas = [0, 1, 2, 3, 4, 5].map(() => {
       const v = el('div', { className: 'xa-viva' });
       v.setAttribute('aria-live', 'polite'); v.setAttribute('aria-atomic', 'true');
       return v;
@@ -159,7 +168,8 @@
       h(3, t().tabela), tabela, h(3, t().lances), partes.lances,
       h(3, t().interativo), tab, h(3, t().mensagens), log,
       h(3, t().config), partes.config,
-      el('h3', { id: 'xa-ajuda', tabIndex: -1, textContent: t().ajudaT }), el('div', {}, ...t().ajuda.map(a => el('p', { textContent: a }))), ...vivas);
+      partes.ajudaT = el('h3', { id: 'xa-ajuda', tabIndex: -1 }), partes.ajuda = el('div', {}), ...vivas);
+    areaVista = '';
     painel.setAttribute('aria-label', t().titulo);
     if (antigo?.isConnected) antigo.replaceWith(painel); else document.body.prepend(painel);
     montar(); resumo();
@@ -167,7 +177,8 @@
 
   // Two boards: the table, to read in browse mode, and the interactive one, with its own keys.
   function montar() {
-    const inv = virado === null ? minhaCor === 2 : virado;
+    // After reloading a finished game the site no longer tells the player's color: follow its board.
+    const inv = virado !== null ? virado : minhaCor ? minhaCor === 2 : !!G()?.getOptions?.().flipped;
     const cols = inv ? [...XA.COLUNAS].reverse() : [...XA.COLUNAS];
     const filas = inv ? [1, 2, 3, 4, 5, 6, 7, 8] : [8, 7, 6, 5, 4, 3, 2, 1];
     botoes = {}; celulas = {};
@@ -223,10 +234,10 @@
     const g = G();
     if (emProblema()) {
       const e = estadoP(g);
-      if (e === 'jogar') return g.getTurn() === g.getPlayingAs() ? t().suaVez : t().pEspere;
+      if (e === 'jogar') return vezDe(g) === g.getPlayingAs() ? t().suaVez : t().pEspere;
       return { certo: t().pResolvido, errado: t().pErrado, nao: t().pFeito }[e] || fmt(t().pTema, t().pTodos);
     }
-    if (jogando(g)) return g.getTurn() === g.getPlayingAs() ? t().suaVez : t().vezDele;
+    if (jogando(g)) return vezDe(g) === g.getPlayingAs() ? t().suaVez : t().vezDele;
     return acabou(g) ? resultado() : t().semPartida;
   }
   const resultado = () => ({ '1-0': t().fimB, '0-1': t().fimP, '1/2-1/2': t().fimE })[G()?.getResult?.()] || t().fimX;
@@ -246,7 +257,10 @@
   }
   // The site shows the change a moment after the game ends. Casual games have none.
   async function ratingDoFim() {
+    const inicial = ratingInicial;
     if (!await esperarAte(() => rating('bottom')?.dif != null, 8000)) return;
+    // The change shows up before the number is updated: wait for the new number.
+    await esperarAte(() => { const r = rating('bottom'); return r && inicial && r.valor === inicial + r.dif; }, inicial ? 3000 : 1200);
     if (emOnline() && acabou(G())) falar(fmt(t().ratEu, XA.falarRating(rating('bottom'), cfg)));
   }
 
@@ -258,14 +272,43 @@
       ul.dataset.v = itens.join('|');
       ul.replaceChildren(...itens.map(x => el('li', { textContent: x })));
     };
-    por(partes.estado, situacao()); por(partes.ultimo, ultimo()); por(partes.relogios, relogios());
+    if (area() !== areaVista) mostrarAjuda(area());
+    por(partes.estado, textoEstado()); por(partes.ultimo, ultimo()); por(partes.relogios, relogios());
     for (const k of ['w', 'b']) lista(partes[k], XA.pecasDaCor(g.getFEN(), k, cfg));
     const h = (g.getHistorySANs() || []).slice(), r = [];
     const linha = g.isAtEndOfLine() ? linhaAtual(g) : [];
-    const fala = i => XA.falarLance(linha[i]?.san === h[i] ? linha[i] : { san: h[i] }, cfg);
+    if (emRevisao()) lerClasses();
+    const marcada = emRevisao() && h.length === partida.length;
+    const fala = i => XA.falarLance(linha[i]?.san === h[i] ? linha[i] : { san: h[i] }, cfg) + (marcada && nomeClasse(i) ? ': ' + nomeClasse(i) : '');
     if (emProblema()) h.forEach((_, i) => r.push(fala(i)));
     else for (let i = 0; i < h.length; i += 2) r.push(fala(i) + (h[i + 1] ? ', ' + fala(i + 1) : ''));
     lista(partes.lances, r.length ? r : [t().semLances]);
+  }
+
+  // Status section: the place first, then what is going on there.
+  function textoEstado() {
+    const a = area(), local = t().locais[a];
+    if (a === 'saguao') return [personalizado() ? t().locais.person : local, textoDesafio()].filter(Boolean).join('. ');
+    if (a === 'escolha') { const tempo = texto1(botaoTempo().find(selecionado)); return [local, botAtual(), tempo].filter(Boolean).join('. '); }
+    if (a === 'online' || a === 'bot') return `${local}, ${oponente()}. ${situacao()}`;
+    return a === 'fora' || a === 'tema' || a === 'busca' ? local : `${local}. ${situacao()}`;
+  }
+  // Where the player is now: decides what the help shows.
+  function area() {
+    const g = G();
+    if (!g) return 'fora';
+    if (emRevisao()) return emAnalise() ? 'analise' : 'revisao';
+    if (emProblema()) return estadoP(g) === 'fora' ? 'tema' : 'problema';
+    if (jogando(g)) return emOnline() ? 'online' : 'bot';
+    if (!emOnline() && noEscolher()) return 'escolha';
+    if (noSaguao(g)) return 'saguao';
+    if (emOnline() && achar(RE.cancelar)) return 'busca';
+    return acabou(g) ? 'fim' : 'fora';
+  }
+  function mostrarAjuda(a) {
+    if (a !== 'tudo') areaVista = a;
+    por(partes.ajudaT, fmt(t().ajudaDe, t().areas[a]));
+    partes.ajuda.replaceChildren(...XA.ajuda(a, cfg).map(x => el('p', { textContent: x })));
   }
 
   const ir = q => { if (botoes[q]) botoes[q].focus(); };
@@ -280,28 +323,43 @@
     ponteiro(b, 'pointerdown', x, y); ponteiro(b, 'pointerup', x, y);
   }
 
-  async function jogar(l) {
+  async function jogar(l, livre = false) {
     const g = G();
     if (ocupado) return falar(t().aguarde);
-    if (!permitido() || !minhaVez(g)) return;
+    if (!permitido() || (!livre && !minhaVez(g))) return;
     if (l.promotion && l.promotion !== 'q' && g.getOptions().autoPromote) return falar(t().autoPromo);
     ocupado = true;
     try {
-      const antes = g.getFEN(), cor = g.getPlayingAs() === 1 ? 'w' : 'b';
-      clicarCasa(l.from); await espera(150);
-      clicarCasa(l.to);
-      for (let i = 0; i < 20 && g.getFEN() === antes; i++) {
-        await espera(100);
-        const p = l.promotion && g.getFEN() === antes && document.querySelector(`.promotion-piece.${cor}${l.promotion}`);
-        if (p) {
-          const r = p.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-          ponteiro(p, 'pointerdown', x, y); ponteiro(p, 'pointerup', x, y);
-          await espera(200);
-          if (g.getFEN() === antes && p.isConnected) { p.click(); await espera(200); }
+      // Something may be left from a premove that was not confirmed: clean it before playing.
+      if (emOnline() && (sujeira || premove)) { await limparSite(g); premove = null; if (!minhaVez(g)) return; }
+      const antes = g.getFEN(), cor = vezDe(g) === 1 ? 'w' : 'b';
+      // Second try only if nothing happened: a piece left selected makes the first click deselect it.
+      for (let vez1 = 0; vez1 < 2 && g.getFEN() === antes; vez1++) {
+        if (vez1) {
+          if (emOnline() || !livre) { sujeira = l.from; await limparSite(g); }
+          if (g.getFEN() !== antes) break;
         }
+        clicarCasa(l.from); await espera(60);
+        if (g.getFEN() !== antes) break;
+        clicarCasa(l.to);
+        for (let i = 0; i < (vez1 || l.promotion ? 40 : 12) && g.getFEN() === antes; i++) {
+          await espera(50);
+          const p = l.promotion && g.getFEN() === antes && document.querySelector(`.promotion-piece.${cor}${l.promotion}`);
+          if (p) {
+            const r = p.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+            ponteiro(p, 'pointerdown', x, y); ponteiro(p, 'pointerup', x, y);
+            await espera(200);
+            if (g.getFEN() === antes && p.isConnected) { p.click(); await espera(200); }
+          }
+        }
+        // A promotion menu may be open: a second try could pick another piece.
+        if (l.promotion) break;
       }
       if (g.getFEN() === antes) falar(t().naoAceito);
-      else origem = null;
+      else {
+        origem = null;
+        if (livre) { const x = linhaAtual(g); falar(x.length ? XA.falarLance(x[x.length - 1], cfg) : t().comeco); resumo(); }
+      }
     } finally { ocupado = false; pintar(); }
   }
 
@@ -312,12 +370,112 @@
     if (acabou(g)) { falar(t().acabou); return false; }
     if (!jogando(g)) { falar(t().semPartida); return false; }
     if (!g.isAtEndOfLine()) { g.selectLineEnd(); pintar(); falar(t().revendo); return false; }
-    if (g.getTurn() !== g.getPlayingAs()) { falar(t().naoVez); return false; }
+    if (vezDe(g) !== g.getPlayingAs()) { falar(t().naoVez); return false; }
     return true;
   }
 
+  // Premoves are the site's own feature, only in online games. The extension never holds a move
+  // to play it later by itself: it marks the premove on the board and checks the site's highlight.
+  const podePremove = g => emOnline() && jogando(g) && vezDe(g) !== g.getPlayingAs() && g.isAtEndOfLine();
+  // Squares highlighted on the site's board, and the pieces it draws, by square.
+  const classeCasa = q => 'square-' + (XA.COLUNAS.indexOf(q[0]) + 1) + q[1];
+  const realce = q => !!board()?.querySelector('.highlight.' + classeCasa(q));
+  function pecasDesenhadas() {
+    const r = {};
+    for (const e of board()?.querySelectorAll('.piece') || []) {
+      const k = e.getAttribute('class') || '', p = k.match(/\b([wb])([pnbrqk])\b/), q = k.match(/\bsquare-([1-8])([1-8])\b/);
+      if (p && q) r[XA.COLUNAS[q[1] - 1] + q[2]] = p[1] + p[2];
+    }
+    return r;
+  }
+  // A premove shows up in three ways: the site's premove color, both squares highlighted,
+  // or an own piece drawn away from where the position says it is.
+  function premoveMarcado(g) {
+    if (!g) return false;
+    const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(g.getOptions?.().premoveHighlightColor || '');
+    const alvo = m && m.slice(1).map(x => parseInt(x, 16)).join(',');
+    if (alvo && [...(board()?.querySelectorAll('.highlight') || [])].some(e => (getComputedStyle(e).backgroundColor.match(/\d+/g) || []).slice(0, 3).join(',') === alvo)) return true;
+    if (vezDe(g) === g.getPlayingAs()) return false;
+    const ultimo = g.getLastMove?.() || {}, doUltimo = [ultimo.from, ultimo.to];
+    if (premove && !doUltimo.includes(premove.from) && !doUltimo.includes(premove.to) && realce(premove.from) && realce(premove.to)) return true;
+    const cor = g.getPlayingAs() === 1 ? 'w' : 'b', casas = XA.lerFen(g.getFEN()), d = pecasDesenhadas();
+    if (!Object.keys(d).length) return false;
+    return Object.keys(casas).some(q => casas[q].c === cor && d[q] !== cor + casas[q].t);
+  }
+  function botaoDireito() {
+    const b = board(), r = b.getBoundingClientRect(), op = { bubbles: true, cancelable: true, composed: true, clientX: r.left + r.width / 2 + 5, clientY: r.top + r.height / 2 + 5, button: 2, pointerId: 1, pointerType: 'mouse', isPrimary: true };
+    b.dispatchEvent(new PointerEvent('pointerdown', { ...op, buttons: 2 }));
+    b.dispatchEvent(new PointerEvent('pointerup', { ...op, buttons: 0 }));
+  }
+  // Leaves nothing behind: no premove in the queue and no selected piece.
+  async function limparSite(g) {
+    botaoDireito();
+    await espera(30);
+    // A click on a square no own piece can reach, now or later, only drops the selection.
+    const cor = g.getPlayingAs() === 1 ? 'w' : 'b', casas = XA.lerFen(g.getFEN());
+    const minhas = Object.keys(casas).filter(q => casas[q].c === cor);
+    const presa = sujeira && minhas.includes(sujeira) && realce(sujeira) && ![g.getLastMove?.()?.from, g.getLastMove?.()?.to].includes(sujeira) ? sujeira : null;
+    if (presa) {
+      const proibidas = new Set([...XA.pseudo(g.getFEN(), cor, true).filter(x => x.from === presa).map(x => x.to), ...(vezDe(g) === g.getPlayingAs() ? g.getLegalMoves().map(x => x.to) : []), ...minhas]);
+      const neutra = Object.keys(botoes).find(q => !proibidas.has(q) && !casas[q]);
+      if (neutra) { clicarCasa(neutra); await espera(30); }
+    }
+    sujeira = null;
+  }
+  async function marcarPremove(l) {
+    const g = G();
+    if (ocupado) return falar(t().aguarde);
+    ocupado = true;
+    try {
+      const antes = g.getFEN(), ainda = () => G() === g && podePremove(g) && g.getFEN() === antes;
+      // A new premove replaces the previous one: never two in the queue.
+      if (premove || sujeira || premoveMarcado(g)) {
+        await limparSite(g);
+        if (ainda() && !await esperarAte(() => !premoveMarcado(g), 400)) return falar(t().preJa);
+        premove = null;
+        if (!ainda()) return falar(t().preTarde);
+      }
+      sujeira = l.from;
+      clicarCasa(l.from); await espera(50);
+      if (!ainda()) { await limparSite(g); return falar(t().preTarde); }
+      clicarCasa(l.to);
+      premove = l;
+      await esperarAte(() => premoveMarcado(g) || !ainda(), 500);
+      origem = null;
+      if (!ainda()) return; // the opponent moved meanwhile: moves are announced, leftovers are cleaned before the next move
+      if (!premoveMarcado(g)) {
+        premove = null;
+        // Not confirmed: make sure it cannot be played later.
+        await limparSite(g);
+        return falar(t().preNao);
+      }
+      sujeira = null;
+      falar(fmt(t().preOk, l.san ? XA.falarSan(l.san, cfg) : `${t().pecas[l.piece][0]} ${XA.casa(l.to, cfg)}`));
+    } finally { ocupado = false; pintar(); }
+  }
+  async function tirarPremove(g) {
+    await limparSite(g);
+    const ok = await esperarAte(() => !premoveMarcado(g), 500);
+    if (ok) premove = null;
+    return ok;
+  }
+  async function cancelarPremove() {
+    const g = G(), antes = g.getFEN();
+    if (!premoveMarcado(g)) { premove = null; return falar(situacao()); }
+    const ok = await tirarPremove(g);
+    if (g.getFEN() !== antes) return; // the opponent moved meanwhile: the moves are announced
+    falar(ok ? t().preCancel : t().preNaoCancel);
+  }
   async function tentar(s) {
     const g = G();
+    if (emAnalise() && revisaoLiberada()) {
+      const r = XA.acharLance(s, g.getLegalMoves(), cfg);
+      return r.erro ? falar(r.erro) : jogar(r.lance, true);
+    }
+    if (podePremove(g)) {
+      const r = XA.acharPremove(s, g.getFEN(), g.getPlayingAs() === 1 ? 'w' : 'b', cfg);
+      return r.erro ? falar(r.erro) : marcarPremove(r.lance);
+    }
     // After a wrong move, typing another one retries the puzzle, as on Lichess.
     if (emProblema() && estadoP(g) === 'errado' && !podeRepetir(g)) {
       tentandoDeNovo = true;
@@ -335,18 +493,22 @@
   }
 
   function escolher(q) {
-    const g = G();
-    if (!minhaVez(g)) return;
-    const p = XA.lerFen(g.getFEN())[q], minha = g.getPlayingAs() === 1 ? 'w' : 'b';
+    const g = G(), pre = podePremove(g), livre = emAnalise() && revisaoLiberada();
+    if (!pre && !livre && !minhaVez(g)) return;
+    const p = XA.lerFen(g.getFEN())[q], minha = (livre ? vezDe(g) : g.getPlayingAs()) === 1 ? 'w' : 'b';
     if (p && p.c === minha) {
       if (origem === q) { origem = null; falar(t().cancelada); }
       else { origem = q; falar(fmt(t().selecao, `${XA.descrever(p, cfg)} ${XA.casa(q, cfg)}`)); }
       return pintar();
     }
     if (!origem) return falar(t().nadaSel);
+    if (pre) {
+      const l = XA.pseudo(g.getFEN(), minha, true).find(x => x.from === origem && x.to === q && (!x.promotion || x.promotion === 'q'));
+      return l ? marcarPremove(l) : falar(t().ilegal + XA.casa(q, cfg));
+    }
     const l = g.getLegalMoves().find(x => x.from === origem && x.to === q && (!x.promotion || x.promotion === 'q'));
     if (!l) return falar(t().ilegal + XA.casa(q, cfg));
-    jogar(l);
+    jogar(l, livre);
   }
 
   function rever(qual) {
@@ -409,7 +571,7 @@
   }
 
   async function esperarAte(f, ms) {
-    for (let i = 0; i < ms / 100 && !f(); i++) await espera(100);
+    for (let i = 0; i < ms / 25 && !f(); i++) await espera(25);
     return !!f();
   }
   // "rematch swap": plain "rematch" is the site's own button. This one swaps the colors, going through the setup screen,
@@ -438,11 +600,16 @@
 
   const primario = () => [...(lateral()?.querySelectorAll('button') || [])].filter(b => visivel(b) && /primary/.test(b.getAttribute('class') || '')).pop();
   const quedas = () => [...(lateral()?.querySelectorAll('button.cc-dropdown-button-component') || [])].filter(visivel);
+  // The time control box is the one that looks like a time control: in the custom challenge
+  // screen the first box is the opponent.
+  const quedaTempo = () => quedas().find(b => XA.ehRitmo(texto1(b).replace(/\s*\(.*\)\s*$/, '')));
+  const personalizado = () => quedas().length > 1 && quedas()[0] !== quedaTempo();
+  const textoDesafio = r => [texto1(quedaTempo()), r === undefined ? textoRating() : r, personalizado() ? texto1(quedas()[0]) : ''].filter(Boolean).join(', ');
   const noSaguao = g => emOnline() && !jogando(g) && !acabou(g) && quedas().length > 0 && !!primario();
   const ritmos = () => [...lateral().querySelectorAll('button')].filter(b => visivel(b) && !b.classList.contains('cc-dropdown-button-component') && XA.ehRitmo(texto1(b)));
   const chaveRating = () => lateral()?.querySelector('input[class*="cc-switch"]');
   async function abrirRitmos() {
-    if (!ritmos().length) { quedas()[0]?.click(); await esperarAte(() => ritmos().length, 2000); }
+    if (!ritmos().length) { quedaTempo()?.click(); await esperarAte(() => ritmos().length, 2000); }
     const mais = quedas().find(b => RE.mais.test(texto1(b)));
     if (mais) { const n = ritmos().length; mais.click(); if (!await esperarAte(() => ritmos().length > n, 700)) { mais.click(); await espera(300); } }
   }
@@ -450,7 +617,7 @@
   function lancar(rating = textoRating()) {
     const b = primario();
     if (!b) return falar(t().semBotao);
-    falar(fmt(t().oLancado, [texto1(quedas()[0]), rating].filter(Boolean).join(', ')));
+    falar(fmt(t().oLancado, textoDesafio(rating)));
     b.click();
   }
   async function desafio(x) {
@@ -462,7 +629,7 @@
     const rating = textoRating(); // the menu may close after the choice
     alvo().click();
     // Never sends a challenge with a time control other than the one asked for.
-    if (!await esperarAte(() => XA.ritmo(texto1(quedas()[0])) === XA.ritmo(x), 2000)) return falar(t().oMarcado);
+    if (!await esperarAte(() => XA.ritmo(texto1(quedaTempo())) === XA.ritmo(x), 2000)) return falar(t().oMarcado);
     lancar(rating);
   }
   async function marcarRating(quer) {
@@ -472,7 +639,7 @@
     if (k.checked !== quer) { k.click(); await esperarAte(() => chaveRating()?.checked === quer, 1500); }
     falar(textoSaguao());
   }
-  const textoSaguao = () => fmt(t().oSaguao, [texto1(quedas()[0]), textoRating()].filter(Boolean).join(', '));
+  const textoSaguao = () => personalizado() ? fmt(t().oPerson, textoDesafio()) : fmt(t().oSaguao, textoDesafio());
   async function empate() {
     if (!jogando(G())) return falar(situacao());
     if (Date.now() - pedindoEmpate > 10000) { pedindoEmpate = Date.now(); return falar(t().oEmpate); }
@@ -483,6 +650,16 @@
     if (sim) sim.click();
     falar(t().oEmpateOk);
   }
+  // "new" and "rematch" in online games: the site answers only on the screen, so say what happened.
+  async function pedir(re, frase) {
+    const b = achar(re);
+    if (!b) return falar(t().semBotao);
+    const nome = rotuloDe(b).replace(/\s+/g, ' ');
+    b.click();
+    await esperarAte(() => jogando(G()) || achar(RE.cancelar), 4000);
+    if (jogando(G())) return; // the start of the game is announced
+    falar(achar(RE.cancelar) ? fmt(frase, nome) : fmt(t().oApertei, nome));
+  }
   // Returns true when the command was handled here.
   function comandoOnline(c, resto) {
     const g = G(), s = noSaguao(g);
@@ -490,8 +667,21 @@
       case 'time': if (s) desafio(resto); else falar(t().oSoSaguao); return true;
       case 'play': case 'start': if (s) lancar(); else falar(t().oSoSaguao); return true;
       case 'rated': case 'casual': if (s) marcarRating(c === 'rated'); else falar(t().oSoSaguao); return true;
-      case 'cancel': if (!jogando(g) && clicarBotao(RE.cancelar)) falar(t().oCancelado); return true;
+      case 'cancel': if (jogando(g)) { cancelarPremove(); return true; }
+        if (!jogando(g) && clicarBotao(RE.cancelar)) falar(t().oCancelado); return true;
       case 'abort': if (clicarBotao(RE.abortar)) falar(t().oAborto); return true;
+      case 'new':
+        if (jogando(g)) falar(situacao());
+        else if (area() === 'busca') falar(t().oJaBusca);
+        else if (s) falar(textoSaguao());
+        else pedir(RE.novo, t().oNovo);
+        return true;
+      case 'rematch': case 'revanche': case 'revancha':
+        if (resto && resto !== 'swap') return false;
+        if (jogando(g)) falar(situacao());
+        else if (area() === 'busca') falar(t().oJaBusca);
+        else pedir(RE.revanche, t().oRevanche);
+        return true;
       case 'draw': empate(); return true;
       case 'accept': clicarBotao(RE.aceitar); return true;
       case 'decline': clicarBotao(RE.recusar); return true;
@@ -512,20 +702,85 @@
       if (visivel(l) && nome && v.length === 2 && v[0] && v[1]) falar(`${nome}: ${v[0]}, ${v[1]}`);
     }
   }
+  // Classifications come from the icons of the site's move list. They are kept while the page
+  // is open, because the analysis screen does not repeat them.
+  function lerClasses() {
+    const nos = [...(lateral()?.querySelectorAll('.main-line-ply') || [])];
+    if (!partida.length || nos.length !== partida.length) return;
+    const novo = nos.map(n => {
+      const f = n.querySelector('.node-annotation-icon .icon-background');
+      return f ? XA.classeDaCor(f.getAttribute('fill')) || XA.classeDaCor(getComputedStyle(f).fill) : '';
+    });
+    if (novo.some(Boolean)) classes = novo;
+  }
+  const nomeClasse = i => classes[i] ? t().classes[classes[i]] : '';
+  function erros() {
+    lerClasses();
+    if (!classes.some(Boolean)) return falar(t().clSem);
+    const r = partida.map((san, i) => XA.RUINS.includes(classes[i]) ? `${numerado({ san }, i)}: ${nomeClasse(i)}` : '').filter(Boolean);
+    if (r.length) r.forEach(falar); else falar(t().clNenhum);
+  }
+  // Site engine lines: piece letters are icons there, so they are rebuilt from the icon class.
+  const PECA_ICONE = { knight: 'N', bishop: 'B', rook: 'R', queen: 'Q', king: 'K' };
+  function lanceDoNo(no) {
+    const ic = (no.querySelector('.move-san-figurine')?.getAttribute('class') || '').match(/\b(knight|bishop|rook|queen|king)-/);
+    const san = no.innerText.replace(/\s+/g, '').replace(/^\d+\.+/, '');
+    if (!ic) return san;
+    const l = PECA_ICONE[ic[1]];
+    return /=$/.test(san) ? san + l : l + san;
+  }
+  function linhasSite() {
+    return [...(lateral()?.querySelectorAll('.engine-line-component') || [])].filter(visivel).map(l => ({
+      nota: (l.querySelector('.score-text-score')?.innerText || '').trim(),
+      lances: [...l.querySelectorAll('.engine-line-node')].map(lanceDoNo).filter(Boolean)
+    })).filter(l => l.nota && l.lances.length);
+  }
+  const falarLinha = (l, i, max) => fmt(t().aLinha, i + 1, XA.falarNota(l.nota, cfg), l.lances.slice(0, max).map(x => XA.falarLance({ san: x }, cfg)).join(', '));
+  function comandoAnalise(c, arg) {
+    const ls = linhasSite();
+    switch (c) {
+      case 'eval': falar(ls[0] ? XA.falarNota(ls[0].nota, cfg) : t().aSem); return true;
+      case 'best': falar(ls[0] ? fmt(t().aMelhor, `${XA.falarLance({ san: ls[0].lances[0] }, cfg)}. ${XA.falarNota(ls[0].nota, cfg)}`) : t().aSem); return true;
+      case 'lines': if (ls.length) ls.forEach((l, i) => falar(falarLinha(l, i, 5))); else falar(t().aSem); return true;
+      case 'line': { const i = (parseInt(arg, 10) || 1) - 1; falar(ls[i] ? falarLinha(ls[i], i, 20) : t().aSem); return true; }
+      case 'engine': {
+        const k = chaveRating();
+        if (!k) { falar(t().semBotao); return true; }
+        const quer = !k.checked;
+        k.click();
+        esperarAte(() => chaveRating()?.checked === quer, 1000).then(ok => falar(ok ? (quer ? t().aLigada : t().aDesligada) : t().semBotao));
+        return true;
+      }
+      case 'main': voltarPartida(); return true;
+    }
+    return false;
+  }
+  // Steps back until the position belongs to the game again. At that point the site's history
+  // is the whole game, so the current line is a beginning of it and more than that.
+  async function voltarPartida() {
+    const g = G();
+    const naPartida = () => { const x = linhaAtual(g).map(y => y.san); return x.every((s, i) => s === partida[i]); };
+    for (let i = 0; i < 300 && !naPartida(); i++) { g.moveBackward(); await espera(10); }
+    origem = null; pintar(); resumo();
+    falar(fmt(t().aPartida, lanceAtual()));
+  }
   async function passo(qual) {
     const g = G(), antes = comentario(), n = linhaAtual(g).length, total = (g.getHistorySANs() || []).length;
     if (qual === 'prev' && n === 0) return falar(t().comeco);
     if (qual === 'next' && n >= total) return falar(t().fimLances);
     ({ prev: () => g.moveBackward(), next: () => g.moveForward(), first: () => g.selectLineStart(), end: () => g.selectLineEnd() })[qual]();
     const vez1 = ++passoAtual;
-    await esperarAte(() => comentario() !== antes, 1800);
+    await esperarAte(() => comentario() !== antes, document.querySelector('.move-feedback-box-component') ? 1800 : 100);
     if (vez1 !== passoAtual) return; // another step was asked meanwhile
     pintar(); resumo();
     const depois = comentario();
-    falar([lanceAtual(), depois !== antes ? depois : ''].filter(Boolean).join('. '));
+    const x = linhaAtual(g), i = x.length - 1;
+    const classe = i >= 0 && x[i].san === partida[i] && x.every((y, k) => y.san === partida[k]) ? nomeClasse(i) : '';
+    // The comment usually already says the classification.
+    falar([lanceAtual(), depois !== antes ? depois : '', classe && !(depois !== antes && depois.toLowerCase().includes(classe.toLowerCase())) ? classe : ''].filter(Boolean).join('. '));
   }
   const botaoRetry = () => achar(RE.retry) || botoesSite().find(b => b.closest('#board-layout-sidebar') && /danger/.test(b.getAttribute('class') || ''));
-  const prontoP = g => !!g && estadoP(g) === 'jogar' && g.getTurn() === g.getPlayingAs();
+  const prontoP = g => !!g && estadoP(g) === 'jogar' && vezDe(g) === g.getPlayingAs();
   function proximoProblema() {
     const b = achar(RE.proximo) || (estadoP(G()) === 'certo' && botoesSite().find(x => x.closest('#board-layout-sidebar') && /primary/.test(x.getAttribute('class') || '')));
     if (b) b.click(); else falar(t().semBotao);
@@ -591,11 +846,31 @@
     if (jogando(G())) falar(t().semBotao);
   }
 
+  function navegar(c) {
+    const g = G();
+    // Puzzles are not games: leaving them is fine.
+    if (!emProblema() && jogando(g)) return falar(t().navJogo);
+    if (area() === 'busca') return falar(t().navBusca);
+    const raiz = (location.pathname.match(/^\/[a-z]{2}(-[A-Z]{2})?(?=\/)/) || [''])[0];
+    const ir = (caminho, nome) => { falar(fmt(t().navIndo, nome)); setTimeout(() => location.assign(caminho), 350); };
+    if (c === 'lobby') return ir(raiz + '/play/online', t().locais.saguao);
+    if (c === 'computer') return ir(raiz + '/play/computer', t().locais.escolha);
+    if (c === 'puzzles') return ir(raiz + '/puzzles/learning', t().navProblemas);
+    const jogo = XA.paginaDaPartida(location.pathname);
+    if (jogo) return ir(jogo, t().navPartida);
+    // Screens with their own back button, such as the custom challenge and the puzzles.
+    const voltar = [...(lateral()?.querySelectorAll('button') || [])].find(b => visivel(b) && /^(voltar|volver|atr.s|back)$/i.test(rotuloDe(b)));
+    if (voltar && (emOnline() || emProblema())) { falar(t().navVolta); voltar.click(); return; }
+    if (history.length > 1) { falar(t().navVolta); setTimeout(() => history.back(), 350); return; }
+    return ir(raiz + '/play/online', t().locais.saguao);
+  }
+
   function comando(bruto) {
     const s = bruto.trim();
     // Enter on the empty field confirms a pending resignation and does nothing else.
     if (!s && pedindoEmpate && Date.now() - pedindoEmpate <= 10000) return empate();
-    if (!s) return desistir && Date.now() - desistir <= 10000 ? desistencia() : undefined;
+    if (!s && desistir && Date.now() - desistir <= 10000) return desistencia();
+    if (!s) return emOnline() && premoveMarcado(G()) ? cancelarPremove() : undefined;
     const g = G(); if (!g) return falar(t().semTab);
     const fen = g.getFEN(), [c0, a, resto] = s.split(/\s+/), c = c0.toLowerCase(), so = !a;
     if (c !== 'resign' && c !== 'desistir' && c !== 'abandonar') desistir = 0;
@@ -608,11 +883,22 @@
       }
       if (c === 'lang' && OPCOES.lingua.includes(a)) return mudar('lingua', a);
     }
+    if (so && ['back', 'lobby', 'computer', 'puzzles'].includes(c)) return navegar(c);
     if (emRevisao()) {
+      // Without a new game button on this screen, go to the lobby.
+      if (c === 'new') return achar(RE.novo) ? void clicarBotao(RE.novo) : navegar('lobby');
+      if (c === 'analysis' && emAnalise()) return falar(textoEstado());
+      if (c === 'review' && !emAnalise()) return falar(textoEstado());
       if (c === 'stats') return estatisticas();
+      if (c === 'errors') return erros();
+      if (c === 'analysis') return void clicarBotao(RE.irAnalise);
+      if (c === 'review') return void clicarBotao(RE.irRevisao);
+      if (['eval', 'best', 'lines', 'line', 'engine', 'main'].includes(c)) return emAnalise() ? void comandoAnalise(c, a) : falar(t().aSo);
       if (['prev', 'next', 'first', 'end'].includes(c)) return passo(c);
       if (c === 'play' || c === 'start') { const b = primario(); return b ? void b.click() : falar(t().semBotao); }
     } else if (c === 'stats') return falar(t().rSo);
+    else if (['eval', 'best', 'lines', 'line', 'engine', 'main', 'analysis', 'errors'].includes(c)) return falar(t().aSo);
+    else if (c === 'review') return acabou(g) && !emProblema() ? void clicarBotao(RE.irRevisao) : falar(situacao());
     if (c !== 'draw') pedindoEmpate = 0;
     if (emOnline() && comandoOnline(c, s.slice(c0.length).trim())) return;
     if (emProblema()) {
@@ -626,12 +912,13 @@
       return c === 'bot' || c === 'bots' ? escolherBot(arg) : comecar();
     }
     if (['rematch', 'revanche', 'revancha'].includes(c) && a === 'swap' && resto === undefined) return revanche();
+    if (c === 'help' && a === 'all') { mostrarAjuda('tudo'); return partes.ajudaT.focus(); }
     if (so) switch (c) {
       case 'l': case 'last': return falar(ultimo());
       case 'c': case 'clock': return falar(relogios());
       case 'o': return falar(oponente());
       case 'rating': return falar(textoRatings());
-      case 'm': case 'moves': return falar((g.getHistorySANs() || []).map(x => XA.falarLance({ san: x }, cfg)).join('; ') || t().semLances);
+      case 'm': case 'moves': return falar((g.getHistorySANs() || []).map((x, i, h) => XA.falarLance({ san: x }, cfg) + (emRevisao() && h.length === partida.length && nomeClasse(i) ? ': ' + nomeClasse(i) : '')).join('; ') || t().semLances);
       case 't': return falar(situacao());
       case 'r': case 'result': return falar(acabou(g) ? resultado() : situacao());
       case 'prev': case 'anterior': return rever('prev');
@@ -646,7 +933,7 @@
       case 'new': return noEscolher() ? falar(resumoEscolha()) : jogando(g) ? falar(situacao()) : void clicarBotao(RE.novo);
       case 'draw': case 'abort': return falar(t().soHumano);
       case 'config': case 'settings': partes.config.open = true; return document.getElementById('xa-cfg-lingua').focus();
-      case 'help': case 'ajuda': case 'ayuda': case '?': return document.getElementById('xa-ajuda').focus();
+      case 'help': case 'ajuda': case 'ayuda': case '?': mostrarAjuda(area()); return partes.ajudaT.focus();
     }
     return tentar(s);
   }
@@ -742,7 +1029,7 @@
     // A new puzzle can also replace the current one without passing through another state.
     if (e === 'jogar' && !P.sans.every((x, i) => agora[i] === x)) { P.e = ''; return; }
     if (agora.length > P.sans.length && e !== 'nao' && P.sans.every((x, i) => agora[i] === x)) {
-      const linha = linhaAtual(g), ultCor = g.getLastMove()?.color || 3 - g.getTurn();
+      const linha = linhaAtual(g), ultCor = g.getLastMove()?.color || 3 - vezDe(g);
       for (let i = P.sans.length; i < agora.length; i++) {
         const meu = ((agora.length - 1 - i) % 2 ? 3 - ultCor : ultCor) === minhaCor;
         if (!meu) falar(t().pCerto);
@@ -774,15 +1061,24 @@
     // When the game ends the site clears the player's color; keep the last known one.
     const cor = g.getPlayingAs?.();
     if (cor) minhaCor = cor;
-    if (minhaCor !== ultimaCorMontada) { ultimaCorMontada = minhaCor; virado = null; montar(); }
-    if (emRevisao() && !eraRevisao) { falar(fmt(t().rInicio, resultado())); if (cfg.foco === 'sim') campo.focus(); }
-    eraRevisao = emRevisao();
+    const lado = minhaCor || (g.getOptions?.().flipped ? 2 : 1);
+    if (lado !== ultimaCorMontada) { ultimaCorMontada = lado; virado = null; montar(); }
+    const tela = !emRevisao() ? '' : emAnalise() ? 'analise' : 'revisao';
+    if (tela) {
+      // The longest line seen that ends with the game's last move is the game itself.
+      const h = g.getHistorySANs() || [];
+      if (h.length && h[h.length - 1] === g.getLastMove?.()?.san && h.length >= partida.length) { if (h.join() !== partida.join()) classes = []; partida = h.slice(); }
+    } else { partida = []; classes = []; }
+    if (tela && tela !== eraRevisao) { falar(fmt(tela === 'analise' ? t().aInicio : t().rInicio, resultado())); if (cfg.foco === 'sim') campo.focus(); }
+    eraRevisao = tela;
     const saguao = noSaguao(g);
-    if (saguao && !eraSaguao) { falar(textoSaguao()); if (cfg.foco === 'sim') campo.focus(); }
-    eraSaguao = saguao;
+    const pers = saguao && personalizado();
+    if (saguao && (!eraSaguao || pers !== eraPers)) { falar(textoSaguao()); if (cfg.foco === 'sim') campo.focus(); }
+    eraSaguao = saguao; eraPers = pers;
     if (emProblema()) vigiarProblema(g);
     else if (joga && !eraJogo) {
       sans = (g.getHistorySANs() || []).slice();
+      ratingInicial = rating('bottom')?.valor || 0;
       origem = null;
       log.replaceChildren();
       falar(`${fmt(t().inicio, oponente(), (minhaCor === 1 ? t().brancas : t().pretas).toLowerCase())}. ${situacao()}`);
@@ -800,7 +1096,13 @@
           falar(XA.falarLance(item, cfg));
         }
       } else if (!igual) { origem = null; falar(t().posMudou + ultimo()); }
+      // The site drops a premove that became impossible.
+      if (premove && vezDe(g) === minhaCor && agora.length > sans.length) {
+        const n = agora.length;
+        setTimeout(() => { if (premove && jogando(G()) && (G().getHistorySANs() || []).length === n && !premoveMarcado(G())) { premove = null; falar(t().preFalhou); } }, 1200);
+      } else if (premove && agora.length > sans.length) premove = null;
       sans = agora;
+      if (!joga) premove = sujeira = null;
       if (!joga) { origem = null; falar(resultado()); if (emOnline()) ratingDoFim(); }
     }
     const escolhendo = !emProblema() && noEscolher();
@@ -815,5 +1117,5 @@
       tResumo = Date.now(); resumo();
     }
   }
-  setInterval(() => { try { vigiar(); } catch (e) { console.error('[chess.com access]', e); } }, 200);
+  setInterval(() => { try { vigiar(); } catch (e) { console.error('[chess.com access]', e); } }, 80);
 })();
