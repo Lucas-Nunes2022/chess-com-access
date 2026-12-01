@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual do Chess Access</title>
+<meta name="description" content="Como jogar no chess.com com leitor de tela usando a extensão Chess Access.">
+<style>
+:root{--fundo:#fff;--texto:#1a1a1a;--link:#0b4f9e;--linha:#8a8a8a;--caixa:#eef3fa}
+@media (prefers-color-scheme:dark){:root{--fundo:#15181d;--texto:#f0f0f0;--link:#8ec5ff;--linha:#777;--caixa:#222a35}}
+body{background:var(--fundo);color:var(--texto);font:1.1rem/1.6 system-ui,sans-serif;max-width:48rem;margin:0 auto;padding:1rem}
+a{color:var(--link)}
+a:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+h1,h2,h3{line-height:1.25}
+h2{margin-top:2.5rem;border-top:2px solid var(--linha);padding-top:1rem}
+table{border-collapse:collapse;width:100%;margin:1rem 0}
+caption{text-align:left;font-weight:bold;padding:.3rem 0}
+th,td{border:1px solid var(--linha);padding:.4rem .6rem;text-align:left;vertical-align:top}
+code,kbd{background:var(--caixa);padding:.1rem .35rem;border-radius:.25rem;font:1em ui-monospace,monospace;overflow-wrap:anywhere}
+.caixa{background:var(--caixa);border-left:5px solid var(--link);padding:.6rem 1rem;margin:1rem 0}
+.pular{position:absolute;left:-9999px}
+.pular:focus{position:static}
+</style>
+</head>
+<body>
+<a class="pular" href="#conteudo">Ir para o conteúdo</a>
+<header>
+<h1>Manual do Chess Access</h1>
+<p>Versão 0.10. O Chess Access é uma extensão gratuita para jogar no chess.com com leitor de tela. Você digita o lance, e o leitor fala a resposta.</p>
+</header>
+
+<nav aria-labelledby="indice">
+<h2 id="indice">Índice</h2>
+<ol>
+<li><a href="#antes">Antes de começar</a></li>
+<li><a href="#instalar">Como instalar</a></li>
+<li><a href="#conhecer">Conhecendo a extensão</a></li>
+<li><a href="#bots">Sua primeira partida, contra o computador</a></li>
+<li><a href="#lances">Como digitar os lances</a></li>
+<li><a href="#durante">Comandos durante a partida</a></li>
+<li><a href="#tabuleiro">Andando pelo tabuleiro</a></li>
+<li><a href="#online">Jogando contra pessoas</a></li>
+<li><a href="#premove">Premove</a></li>
+<li><a href="#fim">Depois da partida</a></li>
+<li><a href="#revisao">Revisão e análise</a></li>
+<li><a href="#problemas">Problemas</a></li>
+<li><a href="#corrida">Corrida e Batalha de problemas</a></li>
+<li><a href="#torneios">Torneios</a></li>
+<li><a href="#livre">Análise livre</a></li>
+<li><a href="#navegar">Andando pelo site</a></li>
+<li><a href="#avisos">Avisos e botões do site</a></li>
+<li><a href="#config">Configurações</a></li>
+<li><a href="#duvidas">Dúvidas e problemas comuns</a></li>
+<li><a href="#privacidade">Privacidade e licença</a></li>
+</ol>
+</nav>
+
+<main id="conteudo">
+
+<h2 id="antes">1. Antes de começar</h2>
+<p>Você precisa de:</p>
+<ul>
+<li>Um computador com <strong>Chrome</strong> ou <strong>Edge</strong> atualizado.</li>
+<li>Um leitor de tela. A extensão foi feita e usada com o <strong>NVDA</strong>. Deve funcionar com JAWS e Narrador, mas eles ainda não foram testados.</li>
+<li>Uma conta no chess.com. Para jogar contra o computador, dá para entrar como convidado.</li>
+</ul>
+<div class="caixa">
+<h3>Leia com atenção</h3>
+<p>O Chess Access <strong>não é oficial</strong> e não tem vínculo com o Chess.com, que <strong>ainda não autorizou</strong> o uso. O site tem regras sobre extensões, principalmente em partidas contra pessoas. O uso é por sua conta e risco. Se tiver receio, jogue só contra o computador.</p>
+<p>A extensão <strong>não tem engine</strong>, não sugere lances e não joga sozinha. Ela só joga o que você digita.</p>
+</div>
+
+<h2 id="instalar">2. Como instalar</h2>
+<ol>
+<li>Abra o link da loja que você recebeu, no Chrome ou no Edge.</li>
+<li>Ative o botão <strong>Usar no Chrome</strong> ou <strong>Obter</strong>, no Edge.</li>
+<li>Na janela que aparece, confirme em <strong>Adicionar extensão</strong>.</li>
+<li>Abra <a href="https://www.chess.com/home">chess.com</a>. Se a página já estava aberta, aperte <kbd>F5</kbd>.</li>
+</ol>
+<p>Deu certo se você ouvir: <q>Chess Access versão 0.10.1 pronto</q>.</p>
+
+<h2 id="conhecer">3. Conhecendo a extensão</h2>
+<p>A extensão coloca um <strong>campo de texto</strong> no começo da página. É nele que você digita tudo: lances e comandos. Depois de digitar, aperte <kbd>Enter</kbd>.</p>
+<h3>As três coisas para guardar</h3>
+<ul>
+<li><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>M</kbd> leva ao campo, de qualquer lugar da página.</li>
+<li><code>help</code> mostra os comandos <strong>do lugar em que você está</strong>. Desça com a seta para baixo para ler um por um.</li>
+<li><code>help all</code> mostra todos.</li>
+</ul>
+<p>Os comandos são em inglês, inspirados no modo cego do Lichess, mas as falas são em português.</p>
+<h3>Lendo a página</h3>
+<p>No modo de navegação do NVDA, a tecla <kbd>H</kbd> anda pelos títulos da extensão. Numa partida, são:</p>
+<ul>
+<li><strong>Situação:</strong> onde você está e de quem é a vez.</li>
+<li><strong>Último lance</strong> e <strong>Relógios</strong>.</li>
+<li><strong>Peças:</strong> onde estão as brancas e as pretas.</li>
+<li><strong>Tabuleiro:</strong> uma tabela. Ande com <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + setas.</li>
+<li><strong>Lances:</strong> a lista da partida.</li>
+<li><strong>Tabuleiro interativo</strong>, <strong>Mensagens</strong>, <strong>Configurações</strong> e <strong>Ajuda</strong>.</li>
+</ul>
+
+<h2 id="bots">4. Sua primeira partida, contra o computador</h2>
+<p>É o melhor jeito de aprender, sem pressa e sem rating.</p>
+<ol>
+<li>No campo, digite <code>computer</code> e <kbd>Enter</kbd>. Abre a tela de escolher o bot, que é o adversário do computador.</li>
+<li>Escolha o bot, o tempo e a cor, se quiser (veja a tabela).</li>
+<li>Digite <code>play</code> e <kbd>Enter</kbd>. Você ouve: <q>Partida contra Zach 100. Você joga de brancas. Sua vez</q>.</li>
+<li>Digite <code>e4</code> e <kbd>Enter</kbd>. O leitor fala <q>peão e4</q> e depois a resposta do bot.</li>
+</ol>
+<table>
+<caption>Escolhendo a partida contra o computador</caption>
+<thead><tr><th scope="col">Digite</th><th scope="col">O que faz</th></tr></thead>
+<tbody>
+<tr><td><code>bot</code></td><td>Lista os bots dos grupos abertos.</td></tr>
+<tr><td><code>bot june</code></td><td>Escolhe o bot pelo nome.</td></tr>
+<tr><td><code>time</code></td><td>Lista os tempos.</td></tr>
+<tr><td><code>time 10</code></td><td>10 minutos para cada lado.</td></tr>
+<tr><td><code>time 15+10</code></td><td>15 minutos, mais 10 segundos a cada lance.</td></tr>
+<tr><td><code>time 0</code></td><td>Sem relógio. Bom para começar.</td></tr>
+<tr><td><code>color w</code></td><td>Jogar de brancas.</td></tr>
+<tr><td><code>color b</code></td><td>Jogar de pretas.</td></tr>
+<tr><td><code>color r</code></td><td>Cor sorteada.</td></tr>
+<tr><td><code>play</code></td><td>Começa.</td></tr>
+</tbody>
+</table>
+<p>Se havia uma partida sua parada contra um bot, o site oferece continuar. O <code>play</code> continua essa partida.</p>
+
+<h2 id="lances">5. Como digitar os lances</h2>
+<p>As colunas do tabuleiro vão de <strong>a</strong> até <strong>h</strong>, e as fileiras, de <strong>1</strong> a <strong>8</strong>. A casa é a letra e o número: e4, g7.</p>
+<table>
+<caption>Letras das peças</caption>
+<thead><tr><th scope="col">Peça</th><th scope="col">Inglês (padrão)</th><th scope="col">Português</th></tr></thead>
+<tbody>
+<tr><th scope="row">Rei</th><td>K</td><td>R</td></tr>
+<tr><th scope="row">Dama</th><td>Q</td><td>D</td></tr>
+<tr><th scope="row">Torre</th><td>R</td><td>T</td></tr>
+<tr><th scope="row">Bispo</th><td>B</td><td>B</td></tr>
+<tr><th scope="row">Cavalo</th><td>N</td><td>C</td></tr>
+<tr><th scope="row">Peão</th><td>sem letra</td><td>sem letra</td></tr>
+</tbody>
+</table>
+<p>A extensão começa com as letras em <strong>inglês</strong>. Para trocar, digite <code>config</code> e mude em "Letras das peças ao digitar".</p>
+<table>
+<caption>Exemplos de lances, com as letras em inglês</caption>
+<thead><tr><th scope="col">Digite</th><th scope="col">Lance</th></tr></thead>
+<tbody>
+<tr><td><code>e4</code></td><td>Peão para e4.</td></tr>
+<tr><td><code>nf3</code> ou <code>Nf3</code></td><td>Cavalo para f3.</td></tr>
+<tr><td><code>exd5</code> ou <code>ed5</code></td><td>Peão da coluna e captura em d5.</td></tr>
+<tr><td><code>bxc6</code> ou <code>Bxc6</code></td><td>Bispo captura em c6 (veja o caso do b, abaixo).</td></tr>
+<tr><td><code>00</code></td><td>Roque pequeno. Também vale <code>O-O</code>.</td></tr>
+<tr><td><code>000</code></td><td>Roque grande. Também vale <code>O-O-O</code>.</td></tr>
+<tr><td><code>e2e4</code></td><td>Da casa e2 para a casa e4.</td></tr>
+<tr><td><code>a8</code></td><td>Peão chega em a8 e vira dama.</td></tr>
+<tr><td><code>a8=N</code></td><td>Peão chega em a8 e vira cavalo.</td></tr>
+<tr><td><code>nbd2</code></td><td>Entre dois cavalos, o da coluna b vai para d2.</td></tr>
+</tbody>
+</table>
+<h3>O caso do b</h3>
+<p>A letra b é o bispo e também uma coluna. <code>bb5</code> é sempre bispo. Em <code>bc3</code>, se o peão da coluna b puder capturar em c3, quem joga é o <strong>peão</strong>. Para garantir o bispo, use maiúscula: <code>Bc3</code>. Com as letras em português, o mesmo vale para C e D.</p>
+<h3>Se duas peças puderem ir</h3>
+<p>A extensão não escolhe por você. Ela fala <q>Lance ambíguo. Informe a origem</q>, e você digita, por exemplo, <code>nbd2</code>.</p>
+
+<h2 id="durante">6. Comandos durante a partida</h2>
+<table>
+<caption>Para saber como está o jogo</caption>
+<thead><tr><th scope="col">Digite</th><th scope="col">O que faz</th></tr></thead>
+<tbody>
+<tr><td><code>l</code></td><td>Último lance.</td></tr>
+<tr><td><code>c</code></td><td>Relógios. O seu vem primeiro.</td></tr>
+<tr><td><code>t</code></td><td>De quem é a vez.</td></tr>
+<tr><td><code>o</code></td><td>Nome e rating do oponente.</td></tr>
+<tr><td><code>m</code></td><td>Todos os lances.</td></tr>
+<tr><td><code>p</code></td><td>Todas as peças.</td></tr>
+<tr><td><code>p N</code></td><td>Cavalos brancos. Maiúscula é branca.</td></tr>
+<tr><td><code>p n</code></td><td>Cavalos pretos. Minúscula é preta.</td></tr>
+<tr><td><code>p X</code></td><td>Todas as brancas.</td></tr>
+<tr><td><code>p x</code></td><td>Todas as pretas.</td></tr>
+<tr><td><code>s e</code></td><td>Peças da coluna e.</td></tr>
+<tr><td><code>s 4</code></td><td>Peças da fileira 4.</td></tr>
+</tbody>
+</table>
+<table>
+<caption>Para rever os lances sem sair da partida</caption>
+<thead><tr><th scope="col">Digite</th><th scope="col">O que faz</th></tr></thead>
+<tbody>
+<tr><td><code>prev</code></td><td>Lance anterior.</td></tr>
+<tr><td><code>next</code></td><td>Próximo lance.</td></tr>
+<tr><td><code>first</code></td><td>Começo da partida.</td></tr>
+<tr><td><code>end</code></td><td>Posição atual.</td></tr>
+</tbody>
+</table>
+<table>
+<caption>Ações</caption>
+<thead><tr><th scope="col">Digite</th><th scope="col">O que faz</th></tr></thead>
+<tbody>
+<tr><td><code>takeback</code></td><td>Pede para voltar um lance.</td></tr>
+<tr><td><code>resign</code></td><td>Desiste. Precisa de <kbd>Enter</kbd> de novo, em até 10 segundos.</td></tr>
+</tbody>
+</table>
+
+<h2 id="tabuleiro">7. Andando pelo tabuleiro</h2>
+<p>Digite <code>b</code> para ir ao tabuleiro, ou <code>b e4</code> para ir direto à casa e4. Se as setas não andarem de casa em casa, aperte <kbd>NVDA</kbd> + <kbd>Espaço</kbd>.</p>
+<table>
+<caption>Teclas no tabuleiro</caption>
+<thead><tr><th scope="col">Tecla</th><th scope="col">O que faz</th></tr></thead>
+<tbody>
+<tr><td>Setas</td><td>Andam pelas casas.</td></tr>
+<tr><td><kbd>Espaço</kbd></td><td>Seleciona a peça. Na casa de destino, joga.</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Cancela a seleção.</td></tr>
+<tr><td><kbd>1</kbd> a <kbd>8</kbd></td><td>Vai à fileira.</td></tr>
+<tr><td><kbd>Shift</kbd> + <kbd>1</kbd> a <kbd>8</kbd></td><td>Vai à coluna, de a até h.</td></tr>
+<tr><td><kbd>K</kbd> <kbd>Q</kbd> <kbd>R</kbd> <kbd>B</kbd> <kbd>N</kbd> <kbd>P</kbd></td><td>Pula para rei, dama, torre, bispo, cavalo ou peão. São sempre as letras inglesas. Com <kbd>Shift</kbd>, anda para trás.</td></tr>
+<tr><td><kbd>O</kbd></td><td>Casa atual.</td></tr>
+<tr><td><kbd>L</kbd></td><td>Último lance.</td></tr>
+<tr><td><kbd>C</kbd></td><td>Peça capturada no último lance.</td></tr>
+<tr><td><kbd>T</kbd></td><td>Relógios.</td></tr>
+<tr><td><kbd>M</kbd></td><td>Para onde a peça pode ir.</td></tr>
+<tr><td><kbd>Shift</kbd> + <kbd>M</kbd></td><td>O que a peça pode capturar. Desligado contra pessoas.</td></tr>
+<tr><td><kbd>X</kbd></td><td>Lê as diagonais, uma por vez.</td></tr>
+<tr><td><kbd>Alt</kbd> + <kbd>X</kbd></td><td>Lê as linhas retas, uma por vez.</td></tr>
+<tr><td><kbd>F</kbd></td><td>Vira o tabuleiro.</td></tr>
+<tr><td><kbd>Shift</kbd> + <kbd>A</kbd> e <kbd>Shift</kbd> + <kbd>D</kbd></td><td>Lance anterior e próximo.</td></tr>
+<tr><td><kbd>I</kbd></td><td>Volta ao campo.</td></tr>
+</tbody>
+</table>
+
+<h2 id="online">8. Jogando contra pessoas</h2>
+<p>Digite <code>play</code> na página inicial, ou <code>lobby</code> em outra tela. Você chega ao <strong>saguão</strong>, onde se procura adversário.</p>
+<h3>Entendendo o tempo</h3>
+<p><strong>5+3</strong> quer dizer 5 minutos para cada lado, mais 3 segundos a cada lance.</p>
+<ul>
+<li><strong>Bullet:</strong> menos de 3 minutos. Muito rápido.</li>
+<li><strong>Blitz:</strong> como 3+2 e 5+3.</li>
+<li><strong>Rápido:</strong> de 10 minutos para cima. O melhor para começar.</li>
+<li><strong>Diário:</strong> um ou mais dias para cada lance. A extensão ainda não foi testada nesse modo.</li>
+</ul>
+<h3>Com ou sem rating</h3>
+<p>O rating é a sua pontuação. O site começa <strong>com rating</strong>: ganhar aumenta, perder diminui. Para treinar sem isso, digite <code>casual</code> antes e espere ouvir <q>sem rating</q>.</p>
+<h3>Passo a passo</h3>
+<ol>
+<li><code>casual</code>, para jogar sem rating, ou <code>rated</code>, com rating.</li>
+<li><code>time 10</code>, para escolher o tempo. Você ouve <q>Ritmo escolhido: 10 min. Digite play para lançar</q>. Ainda não começou nada.</li>
+<li><code>play</code>, para procurar adversário. Você ouve <q>Desafio lançado. Procurando adversário</q>.</li>
+<li>Quando achar, ouve a sua cor e de quem é a vez. É só jogar.</li>
+</ol>
+<table>
+<caption>No saguão</caption>
+<thead><tr><th scope="col">Digite</th><th scope="col">O que faz</th></tr></thead>
+<tbody>
+<tr><td><code>time</code></td><td>Lista os tempos.</td></tr>
+<tr><td><code>time 5+3</code></td><td>Escolhe 5 minutos mais 3 segundos. Não lança.</td></tr>
+<tr><td><code>time 30s</code></td><td>Escolhe 30 segundos.</td></tr>
+<tr><td><code>time 3d</code></td><td>Escolhe 3 dias por lance.</td></tr>
+<tr><td><code>play</code></td><td>Lança o desafio com o tempo escolhido.</td></tr>
+<tr><td><code>casual</code></td><td>Sem rating.</td></tr>
+<tr><td><code>rated</code></td><td>Com rating.</td></tr>
+<tr><td><code>cancel</code></td><td>Cancela a busca.</td></tr>
+<tr><td><code>challenge nome</code></td><td>Abre um desafio contra um usuário. Depois, <code>play</code> envia.</td></tr>
+</tbody>
+</table>
+<table>
+<caption>Durante a partida contra pessoas, além dos comandos da parte 6</caption>
+<thead><tr><th scope="col">Digite</th><th scope="col">O que faz</th></tr></thead>
+<tbody>
+<tr><td><code>rating</code></td><td>O seu rating e o do oponente.</td></tr>
+<tr><td><code>draw</code></td><td>Propõe empate. Precisa de <kbd>Enter</kbd> de novo.</td></tr>
+<tr><td><code>accept</code></td><td>Aceita uma proposta.</td></tr>
+<tr><td><code>decline</code></td><td>Recusa uma proposta.</td></tr>
+<tr><td><code>abort</code></td><td>Aborta, só no comecinho.</td></tr>
+</tbody>
+</table>
+
+<h2 id="premove">9. Premove</h2>
+<p>Premove é deixar o lance marcado enquanto o oponente pensa. Assim que ele joga, o seu sai na hora. Só existe contra pessoas e precisa estar <strong>ativado nas configurações do chess.com</strong>.</p>
+<ul>
+<li>Na vez do oponente, digite o lance normalmente. Você ouve <q>Premove cavalo f3</q>.</li>
+<li>Para cancelar, aperte <kbd>Enter</kbd> com o campo vazio.</li>
+<li>Para trocar, digite outro lance.</li>
+<li>Se o lance não for mais possível, ouve <q>Premove impossível. Sua vez</q>.</li>
+</ul>
+
+<h2 id="fim">10. Depois da partida</h2>
+<p>A extensão fala o resultado, como terminou e, se valeu rating, a conta: <q>Seu rating 686 mais 23, agora 709</q>.</p>
+<table>
+<caption>Comandos depois da partida</caption>
+<thead><tr><th scope="col">Digite</th><th scope="col">O que faz</th></tr></thead>
+<tbody>
+<tr><td><code>r</code></td><td>Resultado.</td></tr>
+<tr><td><code>rating</code></td><td>Rating dos dois, com a diferença.</td></tr>
+<tr><td><code>new</code></td><td>Procura outro adversário, com o mesmo tempo.</td></tr>
+<tr><td><code>rematch</code></td><td>Pede revanche.</td></tr>
+<tr><td><code>rematch swap</code></td><td>Contra o computador: revanche com as cores trocadas.</td></tr>
+<tr><td><code>review</code></td><td>Abre a revisão do site.</td></tr>
+<tr><td><code>analysis</code></td><td>Abre a análise do site.</td></tr>
+<tr><td><code>coach</code></td><td>O que o treinador do site escreveu, se houver texto.</td></tr>
+<tr><td><code>pgn</code></td><td>Copia a partida, para colar onde quiser.</td></tr>
+<tr><td><code>pgn full</code></td><td>Copia com os relógios e comentários.</td></tr>
+<tr><td><code>fen</code></td><td>Copia a posição.</td></tr>
+</tbody>
+</table>
+
+<h2 id="revisao">11. Revisão e análise</h2>
+<p>Só funcionam em partida <strong>terminada</strong>, e tudo o que se ouve é do próprio chess.com. Enquanto você tiver uma partida em andamento em qualquer aba do navegador, a análise fica <strong>bloqueada</strong>.</p>
+<h3>Revisão</h3>
+<p>Conta os acertos e erros da partida. No plano grátis, o site limita quantas você pode fazer por dia. Se a cota acabar, ele abre a análise no lugar.</p>
+<table>
+<caption>Comandos da revisão</caption>
+<thead><tr><th scope="col">Digite</th><th scope="col">O que faz</th></tr></thead>
+<tbody>
+<tr><td><code>stats</code></td><td>Precisão e contagem de lances bons e ruins.</td></tr>
+<tr><td><code>play</code></td><td>Começa a revisão lance a lance.</td></tr>
+<tr><td><code>next</code> e <code>prev</code></td><td>Próximo lance e anterior, com o comentário.</td></tr>
+<tr><td><code>errors</code></td><td>Lista as imprecisões, erros e capivaradas (os erros graves).</td></tr>
+<tr><td><code>back</code></td><td>Volta à partida.</td></tr>
+</tbody>
+</table>
+<h3>Análise</h3>
+<table>
+<caption>Comandos da análise</caption>
+<thead><tr><th scope="col">Digite</th><th scope="col">O que faz</th></tr></thead>
+<tbody>
+<tr><td><code>eval</code></td><td>Quem está melhor. "Brancas mais 1.00" é vantagem de cerca de um peão.</td></tr>
+<tr><td><code>best</code></td><td>O melhor lance, segundo o site.</td></tr>
+<tr><td><code>lines</code></td><td>As melhores sequências.</td></tr>
+<tr><td><code>line 2</code></td><td>A segunda sequência inteira.</td></tr>
+<tr><td>um lance</td><td>Testa o lance no tabuleiro.</td></tr>
+<tr><td><code>main</code></td><td>Volta à partida depois dos testes.</td></tr>
+<tr><td><code>engine</code></td><td>Liga ou desliga a engine do site.</td></tr>
+</tbody>
+</table>
+
+<h2 id="problemas">12. Problemas</h2>
+<p>São posições para achar o lance certo. Precisa ter entrado na sua conta.</p>
+<ol>
+<li>Digite <code>puzzles</code>. Abre os problemas <strong>sem rating</strong>.</li>
+<li>Escolha um tema, se quiser: <code>theme</code> lista, <code>theme garfo</code> escolhe.</li>
+<li>Digite <code>play</code>. Você ouve quem joga e o último lance.</li>
+<li>Digite o lance. Ouve <q>Certo</q> ou <q>Lance errado</q>. Se errar, é só digitar outro.</li>
+</ol>
+<table>
+<caption>Comandos dos problemas</caption>
+<thead><tr><th scope="col">Digite</th><th scope="col">O que faz</th></tr></thead>
+<tbody>
+<tr><td><code>hint</code></td><td>Dica do site.</td></tr>
+<tr><td><code>v</code></td><td>Mostra a solução, depois de um erro.</td></tr>
+<tr><td><code>retry</code></td><td>Repete o problema.</td></tr>
+<tr><td><code>next</code></td><td>Próximo problema, quando o atual terminar.</td></tr>
+</tbody>
+</table>
+<p>Os problemas <strong>com rating</strong> ficam em <a href="https://www.chess.com/puzzles/rated">chess.com/puzzles/rated</a>. Essa parte ainda foi pouco testada.</p>
+
+<h2 id="corrida">13. Corrida e Batalha de problemas</h2>
+<p>Na <strong>Corrida</strong> (Puzzle Rush), você resolve o máximo que conseguir. Três erros encerram. Digite <code>rush</code> para abrir.</p>
+<table>
+<caption>Comandos da corrida</caption>
+<thead><tr><th scope="col">Digite</th><th scope="col">O que faz</th></tr></thead>
+<tbody>
+<tr><td><code>rush 3</code></td><td>Começa, com 3 minutos.</td></tr>
+<tr><td><code>rush 5</code></td><td>Começa, com 5 minutos.</td></tr>
+<tr><td><code>rush survival</code></td><td>Sobrevivência, sem tempo.</td></tr>
+<tr><td><code>score</code></td><td>Pontos e erros.</td></tr>
+<tr><td><code>clock</code></td><td>Tempo que falta.</td></tr>
+<tr><td><code>exit</code></td><td>Sai. Precisa de <kbd>Enter</kbd> de novo.</td></tr>
+</tbody>
+</table>
+<p>A <strong>Batalha</strong> (Puzzle Battle) é uma corrida contra outra pessoa e vale rating. Digite <code>battle</code> e depois <code>play</code>. Ela ainda não foi testada, e a extensão não fala o placar do adversário. Nas duas, <strong>não há dica nem solução</strong>.</p>
+
+<h2 id="torneios">14. Torneios</h2>
+<ol>
+<li>Digite <code>tournaments</code>.</li>
+<li>Digite <code>list</code> para ouvir a lista, com número.</li>
+<li>Digite o número, por exemplo <code>2</code>, para abrir.</li>
+<li>Na arena, digite <code>join</code> e <kbd>Enter</kbd> de novo para entrar. Alguns torneios exigem um número mínimo de partidas, e a extensão lê o aviso do site.</li>
+<li>Quando uma partida acabar, <code>next</code> pede a próxima.</li>
+</ol>
+<table>
+<caption>Comandos dentro do torneio</caption>
+<thead><tr><th scope="col">Digite</th><th scope="col">O que faz</th></tr></thead>
+<tbody>
+<tr><td><code>clock</code></td><td>Tempo do torneio.</td></tr>
+<tr><td><code>standings</code></td><td>Os dez primeiros e o seu lugar.</td></tr>
+<tr><td><code>next</code></td><td>Próxima partida.</td></tr>
+<tr><td><code>leave</code></td><td>Sai ou pausa. Precisa de <kbd>Enter</kbd> de novo.</td></tr>
+<tr><td><code>lobby</code></td><td>Vai ao saguão.</td></tr>
+<tr><td><code>event</code></td><td>Do saguão, volta ao torneio.</td></tr>
+<tr><td><code>close</code></td><td>Fecha a aba do torneio. Precisa de <kbd>Enter</kbd> de novo.</td></tr>
+</tbody>
+</table>
+<p>Jogar dentro de torneio ainda não foi testado. Se <code>next</code> não achar o botão, use <code>buttons</code>.</p>
+
+<h2 id="livre">15. Análise livre</h2>
+<p>Um tabuleiro para estudar. Digite <code>free</code>. Fica bloqueada enquanto você tiver uma partida em andamento no navegador.</p>
+<table>
+<caption>Comandos da análise livre, além dos da análise</caption>
+<thead><tr><th scope="col">Digite</th><th scope="col">O que faz</th></tr></thead>
+<tbody>
+<tr><td><code>load</code> e o texto</td><td>Carrega uma posição (FEN), uma partida (PGN) ou um link. Cole depois do load.</td></tr>
+<tr><td><code>new</code></td><td>Começa outra análise.</td></tr>
+<tr><td><code>pgn</code> e <code>fen</code></td><td>Copiam a partida e a posição.</td></tr>
+</tbody>
+</table>
+
+<h2 id="navegar">16. Andando pelo site</h2>
+<p>Funcionam em qualquer tela, menos no meio de uma partida. Procurando adversário, use <code>cancel</code> antes.</p>
+<table>
+<caption>Comandos para trocar de página</caption>
+<thead><tr><th scope="col">Digite</th><th scope="col">Vai para</th></tr></thead>
+<tbody>
+<tr><td><code>home</code></td><td>Página inicial.</td></tr>
+<tr><td><code>back</code></td><td>Tela anterior.</td></tr>
+<tr><td><code>lobby</code></td><td>Saguão de partidas.</td></tr>
+<tr><td><code>computer</code></td><td>Jogar contra o computador.</td></tr>
+<tr><td><code>puzzles</code></td><td>Problemas.</td></tr>
+<tr><td><code>rush</code> e <code>battle</code></td><td>Corrida e Batalha.</td></tr>
+<tr><td><code>tournaments</code></td><td>Torneios.</td></tr>
+<tr><td><code>free</code></td><td>Análise livre.</td></tr>
+<tr><td><code>profile</code></td><td>Seu perfil.</td></tr>
+<tr><td><code>statistics</code></td><td>Suas estatísticas.</td></tr>
+<tr><td><code>archive</code></td><td>Suas partidas.</td></tr>
+<tr><td><code>friends</code></td><td>Amigos.</td></tr>
+<tr><td><code>messages</code></td><td>Mensagens.</td></tr>
+<tr><td><code>settings</code></td><td>Configurações do site.</td></tr>
+</tbody>
+</table>
+
+<h2 id="avisos">17. Avisos e botões do site</h2>
+<p>Os avisos que o site mostra no canto da tela são lidos sozinhos. Durante a partida, desafios de outras pessoas ficam em silêncio.</p>
+<table>
+<caption>Avisos e botões</caption>
+<thead><tr><th scope="col">Digite</th><th scope="col">O que faz</th></tr></thead>
+<tbody>
+<tr><td><code>notices</code></td><td>Lê os avisos de novo.</td></tr>
+<tr><td><code>dismiss</code></td><td>Fecha o aviso.</td></tr>
+<tr><td><code>buttons</code></td><td>Lista os botões do site, com número. Não funciona durante a partida.</td></tr>
+<tr><td><code>press 2</code></td><td>Aperta o botão 2 da lista. <strong>Não pede confirmação</strong>: confira o nome antes.</td></tr>
+</tbody>
+</table>
+
+<h2 id="config">18. Configurações</h2>
+<p>Digite <code>config</code>. Ande com <kbd>Tab</kbd> e mude com as setas. As mudanças são salvas na hora.</p>
+<table>
+<caption>O que dá para mudar</caption>
+<thead><tr><th scope="col">Configuração</th><th scope="col">Opções</th></tr></thead>
+<tbody>
+<tr><th scope="row">Língua</th><td>Português, espanhol ou inglês. Também por <code>lang pt</code>, <code>lang es</code> e <code>lang en</code>.</td></tr>
+<tr><th scope="row">Letras das peças ao digitar</th><td>Inglês, português ou espanhol.</td></tr>
+<tr><th scope="row">Nome das casas</th><td>a4, <strong>ana 4</strong> (ana, bella, césar, david, eva, félix, gustav, hector) ou alfa 4.</td></tr>
+<tr><th scope="row">Como falar os lances</th><td>"cavalo f3", "Nf3" ou "g1f3".</td></tr>
+<tr><th scope="row">Peça no tabuleiro</th><td>Nome, letra, ou letra maiúscula para as brancas.</td></tr>
+<tr><th scope="row">Cor da peça no tabuleiro</th><td>Por extenso, letra ou não falar.</td></tr>
+<tr><th scope="row">Nome da casa no tabuleiro</th><td>Antes da peça, depois da peça ou não falar.</td></tr>
+<tr><th scope="row">Anunciar meus próprios lances</th><td>Sim ou não.</td></tr>
+<tr><th scope="row">Ir ao campo quando a partida começa</th><td>Sim ou não. Vale também para a página inicial e o saguão.</td></tr>
+</tbody>
+</table>
+
+<h2 id="duvidas">19. Dúvidas e problemas comuns</h2>
+<h3>Não ouvi nada ao abrir o site</h3>
+<p>Aperte <kbd>F5</kbd>. Confira se a extensão está ativada e se você está em <strong>www.chess.com</strong>.</p>
+<h3>O que eu digito não vai para o campo</h3>
+<p>Aperte <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>M</kbd>. Se ainda não for, aperte <kbd>NVDA</kbd> + <kbd>Espaço</kbd> para entrar no modo de foco.</p>
+<h3>Ele fala "Lance ilegal"</h3>
+<p>Confira a posição com <code>p</code> e veja se as letras das peças são as que você usa, em <code>config</code>. O padrão é o inglês: cavalo é N.</p>
+<h3>Ele fala "Lance não aceito. Sua vez"</h3>
+<p>O site não jogou o lance. Digite de novo. Se continuar, aperte <kbd>F5</kbd>.</p>
+<h3>Digitei play e caí num torneio</h3>
+<p>O site reabre o último torneio visitado. A extensão volta sozinha ao saguão se você não estiver inscrito. Para se livrar da aba, use <code>close</code>.</p>
+<h3>Ele fala "Análise bloqueada"</h3>
+<p>Há uma partida sua em andamento em alguma aba. Termine a partida ou feche a aba.</p>
+<h3>Ele fala "Botão não encontrado nesta tela"</h3>
+<p>Digite <code>buttons</code> e veja se o botão está lá com outro nome. Aí é só usar <code>press</code> e o número, e avisar o autor da extensão.</p>
+<h3>Parou de funcionar de repente</h3>
+<p>O chess.com muda de vez em quando, e a extensão pode precisar de atualização. Avise em <a href="https://github.com/Lucas-Nunes2022/chess-com-access/issues">github.com/Lucas-Nunes2022/chess-com-access/issues</a>.</p>
+
+<h2 id="privacidade">20. Privacidade e licença</h2>
+<p>A extensão não coleta nem envia nenhum dado seu. Ela guarda só as suas configurações, no seu navegador. Leia a <a href="https://github.com/Lucas-Nunes2022/chess-com-access/blob/main/PRIVACY.md">política de privacidade</a>.</p>
+<p>É software livre, sob a licença AGPL, versão 3 ou posterior, sem garantia. O código está em <a href="https://github.com/Lucas-Nunes2022/chess-com-access">github.com/Lucas-Nunes2022/chess-com-access</a>.</p>
+<p>Copyright 2026 Lucas Nunes Costa. Chess.com é marca do seu dono e não tem vínculo com esta extensão.</p>
+
+</main>
+</body>
+</html>

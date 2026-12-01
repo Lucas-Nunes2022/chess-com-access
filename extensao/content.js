@@ -4,7 +4,7 @@
   'use strict';
   if (window.__xaCarregado) return;
   window.__xaCarregado = true;
-  const VERSAO = '0.10.0';
+  const VERSAO = '0.10.1';
   const XA = window.XA, OPCOES = window.XAI.OPCOES, LINGUAS = window.XAI.T;
   // Review pages are allowed only for games that have already ended. No analysis of any kind is
   // available while the player has a game in progress in any tab of this browser (see the lock below).
@@ -44,7 +44,7 @@
   let painel, campo, log, tab, tabela, partes = {}, botoes = {}, celulas = {};
   let casaFoco = 'e4', origem = null, virado = null, ocupado = false, desistir = 0;
   let sans = [], fenVisto = '', eraJogo = false, eraEscolha = false, trocando = false, tempoUsado = '', saudou = false, minhaCor = 0, ultimaCorMontada = 0;
-  let P = { e: '', fen: '', base: 0, sans: [] }, eraProblema = false, tentandoDeNovo = false, pedindoEmpate = 0, eraSaguao = false, eraRevisao = '', passoAtual = 0, premove = null, sujeira = null, paginaVista = '', pedido = '', tTrava = 0, K = { fase: '', certos: 0, erros: 0, sans: [], chave: '' }, focoNoCampo = false, perdeuEm = 0, tAvisos = 0, avisosVistos = [], ultimoAviso = 0, saindo = 0, pendente = { chave: '', em: 0 }, eraArena = '', tArena = 0, querSaguao = null, querRevisao = null, botoesListados = [], ratingInicial = 0, eraPers = false, areaVista = '', partida = [], classes = [];
+  let P = { e: '', fen: '', base: 0, sans: [] }, eraProblema = false, tentandoDeNovo = false, pedindoEmpate = 0, eraSaguao = false, eraRevisao = '', passoAtual = 0, premove = null, sujeira = null, paginaVista = '', pedido = '', tTrava = 0, K = { fase: '', certos: 0, erros: 0, sans: [], chave: '' }, focoNoCampo = false, perdeuEm = 0, tAvisos = 0, avisosVistos = [], ultimoAviso = 0, saindo = 0, pendente = { chave: '', em: 0 }, eraArena = '', tArena = 0, querSaguao = null, querRevisao = null, lancando = false, botoesListados = [], ratingInicial = 0, eraPers = false, areaVista = '', partida = [], classes = [];
   let varre = { chave: '', i: -1 }, tRever = 0, tResumo = 0;
 
   const t = () => XA.tx(cfg);
@@ -775,12 +775,19 @@
     if (mais) { const n = ritmos().length; mais.click(); if (!await esperarAte(() => ritmos().length > n, 700)) { mais.click(); await espera(300); } }
   }
   const textoRating = () => chaveRating() ? (chaveRating().checked ? t().oCom : t().oSem) : '';
-  function lancar(rating = textoRating()) {
+  // Says that the challenge was sent only after the site shows the search (or the game starts).
+  async function lancar() {
     const b = primario();
     if (!b) return falar(t().semBotao);
-    pedido = textoDesafio(rating);
-    falar(fmt(t().oLancado, pedido));
-    b.click();
+    if (lancando) return falar(t().aguarde);
+    lancando = true;
+    try {
+      pedido = textoDesafio();
+      b.click();
+      await esperarAte(() => jogando(G()) || achar(RE.cancelar) || !noSaguao(G()), 4000);
+      if (jogando(G())) return; // the start of the game is announced
+      falar(noSaguao(G()) && !achar(RE.cancelar) ? t().oNaoLancou : fmt(t().oLancado, pedido));
+    } finally { lancando = false; }
   }
   async function desafio(x) {
     await abrirRitmos();
@@ -790,9 +797,9 @@
     if (!XA.ritmo(x) || !alvo()) return falar(fmt(t().semTempo, opcoes));
     const rating = textoRating(); // the menu may close after the choice
     alvo().click();
-    // Never sends a challenge with a time control other than the one asked for.
+    // Only selects: the challenge is sent by "play".
     if (!await esperarAte(() => XA.ritmo(texto1(quedaTempo())) === XA.ritmo(x), 2000)) return falar(t().oMarcado);
-    lancar(rating);
+    falar(fmt(t().oMarcou, textoDesafio(rating || undefined)));
   }
   async function marcarRating(quer) {
     await abrirRitmos();

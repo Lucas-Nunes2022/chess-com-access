@@ -32,7 +32,7 @@ It runs in the page (`"world": "MAIN"`) and uses two things:
 
 ## Status
 
-Early prototype, 0.10.0. Interface in Portuguese, Spanish and English. Pure logic has automated tests, and the interface was tested on a simulated board. On the real site, earlier versions were used with a screen reader in bot games and in complete online games, including promotion, clocks and the rating change. Premoves were also used there. Still to be verified there with this version: engine lines and move classifications in the analysis, draw offers, rated puzzles, timed Rush, Battle, playing inside a tournament, the analysis lock between tabs, Spanish, and some of the settings.
+Early prototype, 0.10.1. Interface in Portuguese, Spanish and English. Pure logic has automated tests, and the interface was tested on a simulated board. On the real site, earlier versions were used with a screen reader in bot games and in complete online games, including promotion, clocks and the rating change. Premoves were also used there. Still to be verified there with this version: engine lines and move classifications in the analysis, draw offers, rated puzzles, timed Rush, Battle, playing inside a tournament, the analysis lock between tabs, Spanish, and some of the settings.
 
 ## Privacy
 
@@ -105,8 +105,8 @@ Em `https://www.chess.com/play/online`:
 | Digite | Resultado |
 |---|---|
 | `time` | lista os ritmos |
-| `time 5+3`, `time 30s`, `time 3d` | escolhe o ritmo **e lança o desafio** |
-| `play` | lança com o ritmo marcado |
+| `time 5+3`, `time 30s`, `time 3d` | escolhe o ritmo, sem lançar |
+| `play` | lança o desafio com o ritmo escolhido |
 | `rated` / `casual` | com / sem rating |
 | um lance na vez do oponente | premove, se estiver ativado no site; outro lance troca |
 | Enter vazio | cancela o premove |

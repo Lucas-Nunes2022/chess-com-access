@@ -30,7 +30,13 @@ def icon(size):
 def main():
     (EXT / 'icons').mkdir(exist_ok=True)
     for size in (16, 48, 128):
-        icon(size).save(EXT / 'icons' / f'{size}.png')
+        im = icon(96 if size == 128 else size)
+        # Chrome Web Store: 96x96 artwork with 16 px of transparent padding.
+        if size == 128:
+            full = Image.new('RGBA', (128, 128), (0, 0, 0, 0))
+            full.paste(im, (16, 16))
+            im = full
+        im.save(EXT / 'icons' / f'{size}.png')
     (ROOT / 'dist').mkdir(exist_ok=True)
     icon(300).save(ROOT / 'dist' / 'edge-logo-300.png')
     version = json.loads((EXT / 'manifest.json').read_text(encoding='utf-8'))['version']
