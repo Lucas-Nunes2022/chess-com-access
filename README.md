@@ -2,34 +2,37 @@
 
 Unofficial browser extension that lets blind players play on chess.com with a screen reader (NVDA, JAWS, Narrator). Not affiliated with or endorsed by Chess.com.
 
+**Goal:** to make the largest online chess platform in the world accessible to blind people. On the web game page, moves could not be typed and the board pieces had no text for screen readers.
+
 [Leia em português](#português)
 
 ## What it does
 
 - Adds a text field where the player types each move (`e4`, `Nf3`, `O-O`).
 - Announces the moves played, including the opponent's, through an ARIA live region.
-- Adds a keyboard-navigable board with labelled squares.
+- Adds a readable board table, a keyboard-operated board, and sections with pieces, moves, clocks and status.
+- After the game, blocks moves and lets the player step through the moves played. No analysis.
 - Commands are modelled on the Lichess blind mode.
 
 ## What it does not do
 
 - No chess engine, evaluation, best move, hints or threat detection.
 - It never chooses a move: every move comes from a command or square selection made by the player.
-- No data collection: the extension's code makes no network requests. The only thing it stores is the piece-letter preference, in the browser's local storage.
+- No data collection: the extension's code makes no network requests. It only stores the user's settings, in the browser's local storage.
 - **In this version it only runs on `/play/computer` (games against bots).** A check in `extensao/content.js` enforces this. Use against other players is on hold until Chess.com gives authorization.
 
 ## How it works
 
 It runs in the page (`"world": "MAIN"`) and uses two things:
 
-1. **Reading:** the `game` object of the `wc-chess-board` element (position, move history, legal moves). Legal moves are used to validate what the player typed and, on the `M` key, to read out the destinations of one piece.
-2. **Moving:** synthetic pointer events on the origin and destination squares, after the player confirms a move. Takeback and resign press the site's own buttons, and only when the player types the command.
+1. **Reading:** the `game` object of the `wc-chess-board` element (position, move history, legal moves). Legal moves are used to validate what the player typed and, on the `M` key, to read out the destinations of one piece (`Shift+M`: only its captures).
+2. **Moving:** synthetic pointer events on the origin and destination squares, after the player confirms a move. Takeback, resign (including its confirmation), rematch and new press the site's own buttons, and only when the player types the command. Resign must be typed twice.
 
 `extensao/core.js` is pure logic. `extensao/content.js` handles the page. Tests: `node --test testes/core.test.js`
 
 ## Status
 
-Early prototype, 0.1.0. Pure logic has automated tests. The interface was tried with a simulated board. Still to be verified: the installed extension on the real site, NVDA, clocks, promotion and playing as black.
+Early prototype, 0.2.3. Interface in Portuguese, Spanish and English. Pure logic has automated tests, and the interface was tested on a simulated board. On the real site, a basic game against a bot was played with 0.1.x. Still to be verified: 0.2.3 on the real site with NVDA, promotion and playing as black.
 
 ---
 
@@ -50,15 +53,21 @@ Extensão não oficial para pessoas cegas jogarem no chess.com com leitor de tel
 |---|---|
 | `e4`, `Nf3`, `exd5`, `e2e4`, `O-O`, `a8=R` | joga |
 | `l` / `c` / `o` / `t` | último lance / relógios / oponente / de quem é a vez |
-| `p N`, `p n`, `p A` | cavalos brancos / pretos / todas as brancas |
+| `p` | todas as peças, brancas e pretas |
+| `p N`, `p n`, `p X`, `p x` | cavalos brancos / pretos / todas as brancas / todas as pretas |
+| `prev`, `next`, `first`, `end` | rever a partida |
+| `r` | resultado |
+| `rematch` | revanche |
+| `new` | novo oponente |
 | `s e`, `s 4` | coluna / fileira |
 | `b`, `b e4` | vai ao tabuleiro |
 | `m` | todos os lances jogados |
 | `takeback` / `resign` | volta lance / desiste (digitar duas vezes) |
-| `lang pt`, `lang en` | letras das peças: R D T B C ou K Q R B N |
+| `config` | configurações: casas (a4, ana 4, alfa 4), estilo dos lances, letras, peças, cores |
+| `lang pt`, `lang es`, `lang en` | língua |
 | `help` | ajuda |
 
-Bispo é sempre maiúsculo (`Bc3`), para não confundir com o peão da coluna b. Em português, C e D também.
+O roque aceita `O-O`, `0-0`, `oo` ou `00` (grande: `000`). Minúsculas valem: `bb5` é bispo. Só em `bc3`, se o peão b puder capturar em c3, o peão tem preferência; use `Bc3` para garantir o bispo. Em português, o mesmo vale para C e D.
 
 ### Tabuleiro
 

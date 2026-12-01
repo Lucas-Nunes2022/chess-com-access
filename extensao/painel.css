@@ -1,9 +1,13 @@
-#xa-painel{position:fixed;left:8px;bottom:8px;z-index:99999;background:#111;color:#fff;padding:10px;max-width:340px;max-height:90vh;overflow:auto;font:16px sans-serif;border:2px solid #fff}
-#xa-painel h2,#xa-painel h3{font-size:16px;margin:4px 0;color:#fff}
-#xa-painel input,#xa-painel select{font-size:16px;background:#fff;color:#000}
+#xa-painel{position:fixed;left:8px;bottom:8px;z-index:99999;background:#111;color:#fff;padding:10px;width:340px;max-height:60vh;overflow:auto;font:16px sans-serif;border:2px solid #fff}
+#xa-painel h2,#xa-painel h3,#xa-painel h4{font-size:16px;margin:6px 0 2px;color:#fff}
+#xa-painel p,#xa-painel ul,#xa-painel ol{margin:2px 0;color:#fff}
+#xa-painel input,#xa-painel select{font-size:16px;background:#fff;color:#000;max-width:100%}
+#xa-painel ul{list-style:none;padding:0}
 #xa-log{max-height:110px;overflow:auto}
 #xa-tab{display:grid;grid-template-columns:repeat(8,36px)}
-#xa-tab button{height:32px;padding:0;font-size:20px;border:1px solid #555;background:#eee;color:#000}
+#xa-tab button,#xa-tabela button{width:32px;height:32px;padding:0;font-size:20px;border:1px solid #555;background:#eee;color:#000}
+#xa-tab button{width:auto}
 #xa-tab button.esc{background:#9ab}
-#xa-tab button:focus{outline:3px solid #f80}
-#xa-tab button.sel{background:#fd0}
+#xa-tab button:focus,#xa-tabela button:focus{outline:3px solid #f80}
+#xa-tab button.sel,#xa-tabela button.sel{background:#fd0}
+.xa-viva{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

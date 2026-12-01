@@ -1,9 +1,27 @@
-// Lógica pura: sem acesso à página e sem engine.
+// Pure logic: no page access and no chess engine.
 (function (raiz) {
-  const NOMES = { p: ['peão', 'peões'], n: ['cavalo', 'cavalos'], b: ['bispo', 'bispos'], r: ['torre', 'torres'], q: ['dama', 'damas'], k: ['rei', 'reis'] };
-  const PT = { C: 'N', B: 'B', T: 'R', D: 'Q', R: 'K' };
+  const { T, OPCOES } = typeof module !== 'undefined' ? require('./i18n.js') : raiz.XAI;
   const COLUNAS = 'abcdefgh';
-  const corNome = (t, c) => (c === 'w' ? 'branc' : 'pret') + ('rq'.includes(t) ? 'a' : 'o');
+  const NATO = ['alfa', 'bravo', 'charlie', 'delta', 'echo', 'foxtrot', 'golf', 'hotel'];
+  const LETRAS = {
+    en: { K: 'k', Q: 'q', R: 'r', B: 'b', N: 'n' },
+    pt: { R: 'k', D: 'q', T: 'r', B: 'b', C: 'n' },
+    es: { R: 'k', D: 'q', T: 'r', A: 'b', C: 'n' }
+  };
+  const tx = c => T[c.lingua] || T.en;
+
+  function padrao(lingua) {
+    const c = {};
+    for (const k in OPCOES) c[k] = OPCOES[k][0];
+    c.lingua = T[lingua] ? lingua : 'en';
+    return c;
+  }
+  // Ignores unknown keys and values coming from storage.
+  function validar(salvo, lingua) {
+    const c = padrao(lingua);
+    for (const k in OPCOES) if (salvo && OPCOES[k].includes(salvo[k])) c[k] = salvo[k];
+    return c;
+  }
 
   function lerFen(fen) {
     const casas = {};
@@ -17,84 +35,139 @@
     return casas;
   }
 
-  const descrever = p => p ? `${NOMES[p.t][0]} ${corNome(p.t, p.c)}` : 'vazia';
+  function coluna(l, c) {
+    const i = COLUNAS.indexOf(l);
+    return c.casas === 'ana' ? tx(c).ana[i] : c.casas === 'nato' ? NATO[i] : l;
+  }
+  const casa = (q, c) => c.casas === 'letra' ? q : `${coluna(q[0], c)} ${q[1]}`;
 
-  function falarSan(san) {
-    const fim = san.includes('#') ? ', xeque-mate' : san.includes('+') ? ', xeque' : '';
-    const s = san.replace(/[+#!?]/g, '');
-    if (s === 'O-O') return 'roque pequeno' + fim;
-    if (s === 'O-O-O') return 'roque grande' + fim;
-    const m = s.match(/^([KQRBN]?)([a-h]?)([1-8]?)(x?)([a-h][1-8])(?:=?([QRBN]))?$/);
-    if (!m) return san;
-    const origem = (m[2] + ' ' + m[3]).trim();
-    let t = NOMES[(m[1] || 'p').toLowerCase()][0];
-    if (origem) t += ' ' + origem;
-    t += (m[4] ? ' captura ' : ' ') + m[5][0] + ' ' + m[5][1];
-    if (m[6]) t += ', promove a ' + NOMES[m[6].toLowerCase()][0];
-    return t + fim;
+  function corNome(p, c) {
+    if (c.lingua === 'en') return p.c === 'w' ? 'white' : 'black';
+    const raizCor = c.lingua === 'es' ? (p.c === 'w' ? 'blanc' : 'negr') : (p.c === 'w' ? 'branc' : 'pret');
+    return raizCor + ('rq'.includes(p.t) ? 'a' : 'o');
+  }
+  function descrever(p, c) {
+    if (!p) return tx(c).vazia;
+    const n = tx(c).pecas[p.t][0], k = corNome(p, c);
+    return c.lingua === 'en' ? `${k} ${n}` : `${n} ${k}`;
+  }
+  // Text of a board square, according to the settings.
+  function rotuloCasa(q, p, c) {
+    const nome = casa(q, c);
+    if (!p) return nome;
+    const n = c.peca === 'nome' ? tx(c).pecas[p.t][0] : c.peca === 'maiuscula' && p.c === 'w' ? p.t.toUpperCase() : p.t;
+    let r = n;
+    if (c.cor === 'letra') r = `${p.c} ${n}`;
+    else if (c.cor === 'nome') r = c.lingua === 'en' ? `${corNome(p, c)} ${n}` : `${n} ${corNome(p, c)}`;
+    return c.posicao === 'antes' ? `${nome} ${r}` : c.posicao === 'depois' ? `${r} ${nome}` : r;
   }
 
-  // Devolve { lance } ou { erro }. Só aceita um lance que seja único entre os legais.
-  function acharLance(texto, legais, idioma) {
-    const s = texto.trim().replace(/[+#!?\s]/g, '');
-    const roque = s.toUpperCase().replace(/0/g, 'O');
-    if (roque === 'O-O' || roque === 'O-O-O') {
-      const l = legais.find(x => x.san.replace(/[+#]/g, '') === roque);
-      return l ? { lance: l } : { erro: 'Roque não é legal agora' };
+  function falarSan(san, c) {
+    const t = tx(c), fim = san.includes('#') ? ', ' + t.mate : san.includes('+') ? ', ' + t.xeque : '';
+    const s = san.replace(/[+#!?]/g, '');
+    if (s === 'O-O') return t.roqueP + fim;
+    if (s === 'O-O-O') return t.roqueG + fim;
+    const m = s.match(/^([KQRBN]?)([a-h]?)([1-8]?)(x?)([a-h][1-8])(?:=?([QRBN]))?$/);
+    if (!m) return san;
+    const origem = [m[2] && coluna(m[2], c), m[3]].filter(Boolean).join(' ');
+    let r = t.pecas[(m[1] || 'p').toLowerCase()][0];
+    if (origem) r += ' ' + origem;
+    r += (m[4] ? ` ${t.captura} ` : ' ') + casa(m[5], c);
+    if (m[6]) r += `, ${t.promove} ${t.pecas[m[6].toLowerCase()][0]}`;
+    return r + fim;
+  }
+
+  // Coordinates of a move, comparing the position before and after it.
+  function uci(antes, depois) {
+    const a = lerFen(antes), d = lerFen(depois), cor = antes.split(' ')[1];
+    const saiu = Object.keys(a).filter(q => a[q].c === cor && d[q]?.c !== cor);
+    const entrou = Object.keys(d).filter(q => d[q].c === cor && a[q]?.c !== cor);
+    const de = saiu.find(q => a[q].t === 'k') || saiu[0], para = entrou.find(q => d[q].t === 'k') || entrou[0];
+    if (!de || !para) return '';
+    return de + para + (a[de].t === 'p' && d[para].t !== 'p' ? d[para].t : '');
+  }
+  // move: { san, beforeFen, fen }
+  function falarLance(l, c) {
+    if (c.lances === 'san') return l.san;
+    if (c.lances === 'uci') return (l.beforeFen && l.fen && uci(l.beforeFen, l.fen)) || l.san;
+    return falarSan(l.san, c);
+  }
+
+  // Returns { lance } (move) or { erro } (error). Only accepts a move that is unique among the legal ones.
+  function acharLance(texto, legais, c) {
+    const t = tx(c), tab = LETRAS[c.letras], s = texto.trim().replace(/[+#!?\s]/g, '');
+    const letras = Object.keys(tab).join('');
+    const colidem = [...letras.toLowerCase()].filter(x => COLUNAS.includes(x)).join('');
+    // Lowercase piece letter that is also a file: "bb5" can only be a piece.
+    // "bc3" is a pawn move; if that pawn move does not exist, it is the piece.
+    const dupla = s.match(new RegExp(`^([${colidem}])[x:]?([a-h])([1-8])$`));
+    if (dupla) {
+      const peao = dupla[1] !== dupla[2] && legais.some(l => l.piece === 'p' && l.from[0] === dupla[1] && l.to === dupla[2] + dupla[3]);
+      if (!peao) return acharLance(s[0].toUpperCase() + s.slice(1), legais, c);
     }
-    // Minúsculas só onde não se confundem com colunas.
-    const aceitas = idioma === 'pt' ? 'CBTDRtr' : 'KQRBNkqrn';
-    const promos = idioma === 'pt' ? 'TCBDtcbd' : 'QRBNqrbn';
-    const m = s.match(new RegExp(`^([${aceitas}]?)([a-h]?)([1-8]?)[x:]?([a-h][1-8])(?:=?([${promos}]))?$`));
-    if (!m) return { erro: `Comando ou lance inválido: ${texto}` };
-    const letra = ch => { const u = ch.toUpperCase(); return (idioma === 'pt' ? PT[u] : u).toLowerCase(); };
+    // Accepts O-O, 0-0, oo, 00 and the long castling equivalents.
+    if (/^[O0](-?[O0]){1,2}$/i.test(s)) {
+      const roque = Array(s.replace(/-/g, '').length).fill('O').join('-');
+      const l = legais.find(x => x.san.replace(/[+#]/g, '') === roque);
+      return l ? { lance: l } : { erro: t.semRoque };
+    }
+    const aceitas = letras + [...letras.toLowerCase()].filter(x => !COLUNAS.includes(x)).join('');
+    const m = s.match(new RegExp(`^([${aceitas}]?)([a-h]?)([1-8]?)[x:]?([a-h][1-8])(?:=?([${letras + letras.toLowerCase()}]))?$`));
+    if (!m) return { erro: t.invalido + texto };
+    const letra = ch => tab[ch.toUpperCase()];
     const coord = !m[1] && m[2] && m[3];
     const promo = m[5] ? letra(m[5]) : null;
-    let c = legais.filter(l => l.to === m[4] &&
+    let r = legais.filter(l => l.to === m[4] &&
       (!m[2] || l.from[0] === m[2]) && (!m[3] || l.from[1] === m[3]) &&
       (coord || l.piece === (m[1] ? letra(m[1]) : 'p')) &&
       (m[1] || m[2] || l.piece !== 'p' || l.from[0] === l.to[0]));
-    const promove = c.some(l => l.promotion);
-    if (promo && !promove) return { erro: `Lance ilegal: ${texto}` };
-    if (promove) c = c.filter(l => l.promotion === (promo || 'q'));
-    if (!c.length) return { erro: `Lance ilegal: ${texto}` };
-    if (c.length > 1) return { erro: 'Lance ambíguo. Informe a origem: ' + c.map(l => l.from + l.to).join(' ou ') };
-    return { lance: c[0] };
+    const promove = r.some(l => l.promotion);
+    if (promo && !promove) return { erro: t.ilegal + texto };
+    if (promove) r = r.filter(l => l.promotion === (promo || 'q'));
+    if (!r.length) return { erro: t.ilegal + texto };
+    if (r.length > 1) return { erro: t.ambiguo + r.map(l => l.from + l.to).join(` ${t.ou} `) };
+    return { lance: r[0] };
   }
 
-  function listarPecas(fen, letra, idioma) {
-    const casas = lerFen(fen), c = letra === letra.toUpperCase() ? 'w' : 'b';
-    const u = letra.toUpperCase(), ordem = 'kqrbnp';
-    const tipos = u === 'A' ? ordem : u === 'P' ? 'p' : ((idioma === 'pt' ? PT[u] : u) || '').toLowerCase();
-    if (!tipos || !ordem.includes(tipos)) return 'Peça desconhecida: ' + letra;
-    const r = [];
+  // List of lines such as "knights: b1, g1" for one color.
+  function pecasDaCor(fen, cor, c, tipos = 'kqrbnp') {
+    const casas = lerFen(fen), r = [];
     for (const t of tipos) {
-      const onde = Object.keys(casas).filter(q => casas[q].t === t && casas[q].c === c).sort();
-      if (onde.length) r.push(`${NOMES[t][onde.length > 1 ? 1 : 0]}: ${onde.join(', ')}`);
+      const onde = Object.keys(casas).filter(q => casas[q].t === t && casas[q].c === cor).sort();
+      if (onde.length) r.push(`${tx(c).pecas[t][onde.length > 1 ? 1 : 0]}: ${onde.map(q => casa(q, c)).join(', ')}`);
     }
-    return (c === 'w' ? 'Brancas. ' : 'Pretas. ') + (r.join('. ') || 'nenhuma');
+    return r;
+  }
+  const lado = (cor, c) => cor === 'w' ? tx(c).brancas : tx(c).pretas;
+  function listarPecas(fen, letra, c) {
+    if (!letra) return ['w', 'b'].map(k => `${lado(k, c)}. ${pecasDaCor(fen, k, c).join('. ')}`).join('. ');
+    const k = letra === letra.toUpperCase() ? 'w' : 'b', u = letra.toUpperCase();
+    // "A" means all, as on Lichess; with Spanish letters "A" is a bishop (alfil), so "X" also means all.
+    const bispo = c.letras === 'es' && u === 'A';
+    const tipos = u === 'P' ? 'p' : bispo ? 'b' : u === 'A' || u === 'X' ? 'kqrbnp' : LETRAS[c.letras][u];
+    if (!tipos) return tx(c).pecaDesc + letra;
+    return `${lado(k, c)}. ${pecasDaCor(fen, k, c, tipos).join('. ') || tx(c).nenhuma}`;
   }
 
-  function listarLinha(fen, alvo) {
+  function listarLinha(fen, alvo, c) {
     const casas = lerFen(fen);
     const qs = /\d/.test(alvo) ? [...COLUNAS].map(f => f + alvo) : [1, 2, 3, 4, 5, 6, 7, 8].map(n => alvo + n);
-    return qs.filter(q => casas[q]).map(q => `${q} ${descrever(casas[q])}`).join(', ') || `${alvo}: vazia`;
+    return qs.filter(q => casas[q]).map(q => `${casa(q, c)} ${descrever(casas[q], c)}`).join(', ') || `${alvo}: ${tx(c).vazia}`;
   }
 
-  const DIAG = [[1, 1, 'diagonal acima à direita'], [1, -1, 'diagonal abaixo à direita'], [-1, -1, 'diagonal abaixo à esquerda'], [-1, 1, 'diagonal acima à esquerda']];
-  const RETO = [[0, 1, 'acima'], [1, 0, 'à direita'], [0, -1, 'abaixo'], [-1, 0, 'à esquerda']];
-  function raio(fen, casa, reto, i, invertido) {
-    const casas = lerFen(fen), [dx, dy, nome] = (reto ? RETO : DIAG)[i], s = invertido ? -1 : 1;
-    let f = COLUNAS.indexOf(casa[0]) + dx * s, n = +casa[1] + dy * s;
+  const DIAG = [[1, 1], [1, -1], [-1, -1], [-1, 1]], RETO = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+  function raio(fen, origem, reto, i, invertido, c) {
+    const casas = lerFen(fen), [dx, dy] = (reto ? RETO : DIAG)[i], s = invertido ? -1 : 1;
+    let f = COLUNAS.indexOf(origem[0]) + dx * s, n = +origem[1] + dy * s;
     const r = [];
     while (f >= 0 && f < 8 && n > 0 && n < 9) {
       const q = COLUNAS[f] + n;
-      r.push(casas[q] ? `${q} ${descrever(casas[q])}` : q);
+      r.push(casas[q] ? `${casa(q, c)} ${descrever(casas[q], c)}` : casa(q, c));
       f += dx * s; n += dy * s;
     }
-    return `${nome}: ${r.join(', ') || 'borda'}`;
+    return `${(reto ? tx(c).reto : tx(c).diag)[i]}: ${r.join(', ') || tx(c).borda}`;
   }
 
-  const api = { NOMES, COLUNAS, lerFen, descrever, falarSan, acharLance, listarPecas, listarLinha, raio };
+  const api = { COLUNAS, tx, padrao, validar, lerFen, casa, coluna, descrever, rotuloCasa, falarSan, falarLance, uci, acharLance, pecasDaCor, lado, listarPecas, listarLinha, raio };
   if (typeof module !== 'undefined') module.exports = api; else raiz.XA = api;
 })(typeof window !== 'undefined' ? window : globalThis);

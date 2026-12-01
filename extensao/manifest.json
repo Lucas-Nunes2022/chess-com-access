@@ -1,12 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "Xadrez Acessível (não oficial, para chess.com)",
-  "version": "0.1.0",
-  "description": "Campo para digitar lances e anúncios para leitores de tela nas partidas contra bots. Sem engine.",
+  "name": "chess.com access (unofficial)",
+  "version": "0.2.3",
+  "description": "Unofficial screen reader access: typed moves and spoken announcements in games against bots. No chess engine.",
   "minimum_chrome_version": "111",
   "content_scripts": [{
     "matches": ["https://www.chess.com/*"],
-    "js": ["core.js", "content.js"],
+    "js": ["i18n.js", "core.js", "content.js"],
     "css": ["painel.css"],
     "run_at": "document_start",
     "world": "MAIN"
