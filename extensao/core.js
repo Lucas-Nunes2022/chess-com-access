@@ -168,6 +168,17 @@
     return `${(reto ? tx(c).reto : tx(c).diag)[i]}: ${r.join(', ') || tx(c).borda}`;
   }
 
-  const api = { COLUNAS, tx, padrao, validar, lerFen, casa, coluna, descrever, rotuloCasa, falarSan, falarLance, uci, acharLance, pecasDaCor, lado, listarPecas, listarLinha, raio };
+  // "10 min" and "10" become "10"; "15 + 10" and "15+10" become "15+10"; no digits (no clock) becomes "0".
+  const tempo = s => /\d/.test(s) ? (s.match(/\d+(\s*[+|]\s*\d+)?/)[0]).replace(/\s/g, '').replace('|', '+') : '0';
+  const nomeLimpo = s => s.replace(/-bot$/i, '').normalize('NFD').replace(/[^\w ]/g, '').trim().toLowerCase();
+  // Index of the name that best matches what was typed, or -1.
+  function acharNome(texto, nomes) {
+    const x = nomeLimpo(texto), ns = nomes.map(nomeLimpo);
+    if (!x) return -1;
+    for (const f of [k => k === x, k => k.startsWith(x), k => k.includes(x)]) { const i = ns.findIndex(f); if (i >= 0) return i; }
+    return -1;
+  }
+
+  const api = { tempo, acharNome, COLUNAS, tx, padrao, validar, lerFen, casa, coluna, descrever, rotuloCasa, falarSan, falarLance, uci, acharLance, pecasDaCor, lado, listarPecas, listarLinha, raio };
   if (typeof module !== 'undefined') module.exports = api; else raiz.XA = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "chess.com access (unofficial)",
-  "version": "0.2.3",
+  "version": "0.2.5",
   "description": "Unofficial screen reader access: typed moves and spoken announcements in games against bots. No chess engine.",
   "minimum_chrome_version": "111",
   "content_scripts": [{

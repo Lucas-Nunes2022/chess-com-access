@@ -2,7 +2,7 @@
   'use strict';
   if (window.__xaCarregado) return;
   window.__xaCarregado = true;
-  const VERSAO = '0.2.3';
+  const VERSAO = '0.2.5';
   const XA = window.XA, OPCOES = window.XAI.OPCOES, LINGUAS = window.XAI.T;
   // LOCK: bot games only, until Chess.com gives authorization.
   const permitido = () => /^\/([a-z]{2}(-[A-Z]{2})?\/)?play\/computer\b/.test(location.pathname);
@@ -10,7 +10,7 @@
   let cfg = null, vivas = [], vez = 0, fila = [], tFila = 0;
   let painel, campo, log, tab, tabela, partes = {}, botoes = {}, celulas = {};
   let casaFoco = 'e4', origem = null, virado = null, ocupado = false, desistir = 0;
-  let sans = [], fenVisto = '', eraJogo = false, saudou = false, minhaCor = 0, ultimaCorMontada = 0;
+  let sans = [], fenVisto = '', eraJogo = false, eraEscolha = false, saudou = false, minhaCor = 0, ultimaCorMontada = 0;
   let varre = { chave: '', i: -1 }, tRever = 0, tResumo = 0;
 
   const t = () => XA.tx(cfg);
@@ -34,11 +34,14 @@
 
   // The bot selection screen also reports "playing", with no moves, hence the extra checks.
   function jogando(g) {
-    if (!g || g.getMode?.().name !== 'playing' || g.isGameOver()) return false;
+    if (!g || g.getMode?.().name !== 'playing' || g.isGameOver() || noEscolher()) return false;
     if ((g.getHistorySANs() || []).length) return true;
     if (achar(RE.desistir)) return true;
     return !botoesSite().some(b => b.closest('#board-layout-sidebar') && /primary/.test(b.getAttribute('class') || ''));
   }
+  // Game setup screen: bot, time and color are the site's own controls.
+  const lateral = () => document.querySelector('#board-layout-sidebar');
+  const noEscolher = () => !!lateral()?.querySelector('.play-side-selector-option') && !!lateral().querySelector('li.bot-component');
   const acabou = g => !!g && (g.isGameOver() || (g.getResult?.() || '*') !== '*');
 
   function carregarCfg() {
@@ -279,6 +282,55 @@
     clearTimeout(tRever); tRever = setTimeout(() => { pintar(); resumo(); falar(lanceAtual()); }, 150);
   }
 
+  const texto1 = e => (e?.innerText || '').trim().split('\n')[0].trim();
+  const botaoTempo = () => [...lateral().querySelectorAll('button[class*="time-selector-button"]')];
+  const selecionado = e => /selected-border/.test(e.getAttribute('class') || '');
+  const lis = () => [...lateral().querySelectorAll('li.bot-component')];
+  const nomeBot = li => (li.querySelector('img')?.alt || '').replace(/-BOT$/i, '');
+  const botAtual = () => { const li = lis().find(x => [...x.querySelectorAll('img')].some(selecionado)); return li ? nomeBot(li) : texto1(lateral().querySelector('.selected-bot-introduction-info')); };
+  function resumoEscolha() {
+    const tempo = botaoTempo().find(selecionado), lados = [...lateral().querySelectorAll('.play-side-selector-option')];
+    const cor = [t().brancas, t().sorteio, t().pretas][lados.findIndex(selecionado)] || '-';
+    return fmt(t().escolha, botAtual() || '-', tempo ? texto1(tempo) : '-', cor);
+  }
+  const falarEscolha = () => setTimeout(() => { if (noEscolher()) falar(resumoEscolha()); }, 500);
+  async function escolherBot(nome) {
+    if (!nome) return falar(fmt(t().bots, lis().map(nomeBot).join(', ')));
+    let i = XA.acharNome(nome, lis().map(nomeBot));
+    // Bots of collapsed groups are not in the page until the group is opened.
+    for (const grupo of [...lateral().querySelectorAll('.bot-group-accordion-component')]) {
+      if (i >= 0) break;
+      if (grupo.querySelector('li.bot-component')) continue;
+      grupo.querySelector('.bot-group-accordion-toggleClickArea')?.click();
+      await espera(400);
+      if (!noEscolher()) return;
+      i = XA.acharNome(nome, lis().map(nomeBot));
+    }
+    if (i < 0) return falar(t().semBot + nome);
+    const alvo = nomeBot(lis()[i]);
+    lis()[i].click();
+    await espera(500);
+    if (!noEscolher()) return;
+    falar(botAtual() === alvo ? resumoEscolha() : t().botFechado + alvo);
+  }
+  function escolherTempo(x) {
+    const bs = botaoTempo(), opcoes = [...new Set(bs.map(texto1))].join(', ');
+    if (!x) return falar(fmt(t().tempos, opcoes));
+    const b = bs.find(k => XA.tempo(texto1(k)) === XA.tempo(x));
+    if (!b) return falar(fmt(t().semTempo, opcoes));
+    b.click(); falarEscolha();
+  }
+  function escolherCor(x) {
+    const i = ['w', 'r', 'b'].indexOf((x || '').toLowerCase());
+    const alvo = lateral().querySelectorAll('.play-side-selector-option')[i];
+    if (!alvo) return falar(t().usoCor);
+    alvo.click(); falarEscolha();
+  }
+  function comecar() {
+    const b = [...lateral().querySelectorAll('button')].filter(x => visivel(x) && /primary/.test(x.getAttribute('class') || ''));
+    if (b.length) b[b.length - 1].click(); else falar(t().semBotao);
+  }
+
   function clicarBotao(re) {
     const b = achar(re);
     if (!b) { falar(t().semBotao); return false; }
@@ -289,7 +341,7 @@
     if (Date.now() - desistir > 10000) { desistir = Date.now(); return falar(t().desistir2); }
     desistir = 0;
     if (!clicarBotao(RE.desistir)) return;
-    // The site asks for confirmation; the player already confirmed by typing the command twice.
+    // The site asks for confirmation; the player already confirmed with the second Enter.
     for (let i = 0; i < 15 && jogando(G()); i++) {
       await espera(100);
       const sim = botoesSite().find(b => b.closest('#board-layout-sidebar') && /danger/.test(b.getAttribute('class') || '') && RE.desistir.test(rotuloDe(b)));
@@ -299,7 +351,9 @@
   }
 
   function comando(bruto) {
-    const s = bruto.trim(); if (!s) return;
+    const s = bruto.trim();
+    // Enter on the empty field confirms a pending resignation and does nothing else.
+    if (!s) return desistir && Date.now() - desistir <= 10000 ? desistencia() : undefined;
     const g = G(); if (!g) return falar(t().semTab);
     const fen = g.getFEN(), [c0, a, resto] = s.split(/\s+/), c = c0.toLowerCase(), so = !a;
     if (c !== 'resign' && c !== 'desistir' && c !== 'abandonar') desistir = 0;
@@ -312,6 +366,13 @@
       }
       if (c === 'lang' && OPCOES.lingua.includes(a)) return mudar('lingua', a);
     }
+    if (['play', 'start', 'bot', 'bots', 'time', 'color'].includes(c)) {
+      if (!noEscolher()) return falar(t().soEscolha);
+      const arg = s.slice(c0.length).trim();
+      if (c === 'time') return escolherTempo(arg);
+      if (c === 'color') return escolherCor(arg);
+      return c === 'bot' || c === 'bots' ? escolherBot(arg) : comecar();
+    }
     if (so) switch (c) {
       case 'l': case 'last': return falar(ultimo());
       case 'c': case 'clock': return falar(relogios());
@@ -321,14 +382,14 @@
       case 'r': case 'result': return falar(acabou(g) ? resultado() : situacao());
       case 'prev': case 'anterior': return rever('prev');
       case 'next': case 'proximo': case 'próximo': case 'siguiente': return rever('next');
-      case 'first': case 'start': return rever('first');
+      case 'first': return rever('first');
       case 'end': return rever('end');
       case 'takeback': case 'voltar': case 'deshacer':
         if (!jogando(g)) return falar(acabou(g) ? t().acabou : t().semPartida);
         return void (clicarBotao(RE.voltar) && falar(t().voltou));
       case 'resign': case 'desistir': case 'abandonar': return desistencia();
       case 'rematch': case 'revanche': case 'revancha': return jogando(g) ? falar(situacao()) : void clicarBotao(RE.revanche);
-      case 'new': return jogando(g) ? falar(situacao()) : void clicarBotao(RE.novo);
+      case 'new': return noEscolher() ? falar(resumoEscolha()) : jogando(g) ? falar(situacao()) : void clicarBotao(RE.novo);
       case 'draw': case 'abort': return falar(t().soHumano);
       case 'config': case 'settings': partes.config.open = true; return document.getElementById('xa-cfg-lingua').focus();
       case 'help': case 'ajuda': case 'ayuda': case '?': return document.getElementById('xa-ajuda').focus();
@@ -394,7 +455,9 @@
       if (e.key === ' ' || e.key === 'Enter') e.preventDefault();
       if (e.type === 'keydown' && teclaTabuleiro(e)) e.preventDefault();
     } else if (e.target === campo && e.type === 'keydown' && e.key === 'Enter') {
-      e.preventDefault(); const v = campo.value; campo.value = '';
+      e.preventDefault();
+      if (e.repeat) return; // holding Enter must not confirm anything
+      const v = campo.value; campo.value = '';
       Promise.resolve().then(() => comando(v)).catch(err => { console.error('[chess.com access]', err); falar(t().erro); });
     }
   }
@@ -433,6 +496,9 @@
       sans = agora;
       if (!joga) { origem = null; falar(resultado()); }
     }
+    const escolhendo = noEscolher();
+    if (escolhendo && !eraEscolha) { falarEscolha(); if (cfg.foco === 'sim') campo.focus(); }
+    eraEscolha = escolhendo;
     const mudou = eraJogo !== joga;
     eraJogo = joga;
     const fen = g.getFEN();

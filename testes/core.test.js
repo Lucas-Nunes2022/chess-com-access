@@ -95,3 +95,9 @@ t('file names follow FIDE rule D.2.1', () => {
 t('help: one command per line', () => {
   for (const l in I.T) for (const x of I.T[l].ajuda) a.equal(x.split(': ').length, 2, x);
 });
+t('game setup: times and bot names', () => {
+  a.equal(X.tempo('10 min'), '10'); a.equal(X.tempo('10'), '10'); a.equal(X.tempo('15 + 10'), '15+10'); a.equal(X.tempo('15+10'), '15+10'); a.equal(X.tempo('15|10'), '15+10');
+  a.equal(X.tempo('No Timer'), '0'); a.equal(X.tempo('Sem Tempo'), '0'); a.equal(X.tempo('0'), '0');
+  const n = ['Zach-BOT', 'June-BOT', 'Antônio-BOT', 'Li Wei-BOT'];
+  a.equal(X.acharNome('june', n), 1); a.equal(X.acharNome('anto', n), 2); a.equal(X.acharNome('antonio', n), 2); a.equal(X.acharNome('wei', n), 3); a.equal(X.acharNome('xyz', n), -1);
+});

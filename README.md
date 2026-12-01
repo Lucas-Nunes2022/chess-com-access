@@ -26,13 +26,13 @@ Unofficial browser extension that lets blind players play on chess.com with a sc
 It runs in the page (`"world": "MAIN"`) and uses two things:
 
 1. **Reading:** the `game` object of the `wc-chess-board` element (position, move history, legal moves). Legal moves are used to validate what the player typed and, on the `M` key, to read out the destinations of one piece (`Shift+M`: only its captures).
-2. **Moving:** synthetic pointer events on the origin and destination squares, after the player confirms a move. Takeback, resign (including its confirmation), rematch and new press the site's own buttons, and only when the player types the command. Resign must be typed twice.
+2. **Moving:** synthetic pointer events on the origin and destination squares, after the player confirms a move. Takeback, resign (including its confirmation), rematch, new and the game setup commands (play, bot, time, color) press the site's own buttons, and only when the player types the command. Resign needs a second Enter within 10 seconds.
 
 `extensao/core.js` is pure logic. `extensao/content.js` handles the page. Tests: `node --test testes/core.test.js`
 
 ## Status
 
-Early prototype, 0.2.3. Interface in Portuguese, Spanish and English. Pure logic has automated tests, and the interface was tested on a simulated board. On the real site, a basic game against a bot was played with 0.1.x. Still to be verified: 0.2.3 on the real site with NVDA, promotion and playing as black.
+Early prototype, 0.2.5. Interface in Portuguese, Spanish and English. Pure logic has automated tests, and the interface was tested on a simulated board. On the real site, 0.2.4 was used with a screen reader in a game against a bot, playing as black and resigning. Still to be verified there: promotion, Spanish, and some of the settings.
 
 ---
 
@@ -59,10 +59,14 @@ Extensão não oficial para pessoas cegas jogarem no chess.com com leitor de tel
 | `r` | resultado |
 | `rematch` | revanche |
 | `new` | novo oponente |
+| `play` | começa a partida, na tela de escolha |
+| `bot`, `bot june` | lista / escolhe o bot |
+| `time`, `time 10`, `time 15+10`, `time 0` | lista / escolhe o tempo |
+| `color w`, `color b`, `color r` | brancas / pretas / sorteio |
 | `s e`, `s 4` | coluna / fileira |
 | `b`, `b e4` | vai ao tabuleiro |
 | `m` | todos os lances jogados |
-| `takeback` / `resign` | volta lance / desiste (digitar duas vezes) |
+| `takeback` / `resign` | volta lance / desiste (Enter de novo confirma) |
 | `config` | configurações: casas (a4, ana 4, alfa 4), estilo dos lances, letras, peças, cores |
 | `lang pt`, `lang es`, `lang en` | língua |
 | `help` | ajuda |
