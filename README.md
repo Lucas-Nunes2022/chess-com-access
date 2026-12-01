@@ -34,6 +34,12 @@ It runs in the page (`"world": "MAIN"`) and uses two things:
 
 Early prototype, 0.2.5. Interface in Portuguese, Spanish and English. Pure logic has automated tests, and the interface was tested on a simulated board. On the real site, 0.2.4 was used with a screen reader in a game against a bot, playing as black and resigning. Still to be verified there: promotion, Spanish, and some of the settings.
 
+## License
+
+Copyright (C) 2026 Lucas-Nunes2022
+
+Free software under the GNU Affero General Public License, version 3 only (AGPL-3.0-only), with no warranty. See [LICENSE](LICENSE).
+
 ---
 
 ## Português
@@ -78,3 +84,7 @@ O roque aceita `O-O`, `0-0`, `oo` ou `00` (grande: `000`). Minúsculas valem: `b
 Setas navegam. Espaço seleciona e move. `1` a `8` fileira, com Shift coluna. `k q r b n p` pulam entre peças. `o` casa, `l` último lance, `c` captura, `t` relógios, `m` destinos da peça, `Shift+M` capturas, `x` diagonais, `Alt+x` retas, `f` vira, `Shift+A` e `Shift+D` revisam, `i` volta ao campo.
 
 No tabuleiro, as teclas das peças são sempre as letras inglesas.
+
+### Licença
+
+Software livre sob a AGPL 3.0, sem garantia. Você pode usar, estudar, modificar e distribuir, mantendo os créditos e a mesma licença e oferecendo o código-fonte. Veja [LICENSE](LICENSE).

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Lucas-Nunes2022
 // Texts in Portuguese, Spanish and English. All three share the same keys (there is a test for that).
 (function (raiz) {
   const pt = {

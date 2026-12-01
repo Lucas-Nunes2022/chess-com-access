@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Lucas-Nunes2022
 const t = require('node:test'), a = require('node:assert'), X = require('../extensao/core.js'), I = require('../extensao/i18n.js');
 const C = (o = {}) => ({ ...X.padrao('pt'), ...o });
 const L = (from, to, piece, san, o = {}) => ({ from, to, piece, san, ...o });
