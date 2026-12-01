@@ -1,8 +1,8 @@
 # Store listing
 
-Category: Accessibility. Homepage: https://github.com/Lucas-Nunes2022/chess-com-access
+Category: Accessibility. Homepage: https://lucas-nunes2022.github.io/chess-com-access/
 Support: https://github.com/Lucas-Nunes2022/chess-com-access/issues
-Privacy policy: https://github.com/Lucas-Nunes2022/chess-com-access/blob/main/PRIVACY.md
+Privacy policy: https://lucas-nunes2022.github.io/chess-com-access/privacidade.html
 
 ## English
 
@@ -81,7 +81,7 @@ Host access justification: The extension needs www.chess.com to read the board a
 
 Remote code: No. All code is in the package.
 
-Data collected: None. Nothing is transmitted. Settings stay in the browser's local storage.
+Data usage: website content. The extension reads the page (position, moves, clocks, player names, ratings and site messages) to speak it. Everything stays in the browser: nothing is transmitted, sold or shared. Settings stay in local storage.
 
 ## Notes for the reviewer
 

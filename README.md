@@ -4,7 +4,7 @@ Unofficial browser extension that lets blind players play on chess.com with a sc
 
 **Goal:** to make the largest online chess platform in the world accessible to blind people. On the web game page, moves could not be typed and the board pieces had no text for screen readers.
 
-[Leia em português](#português)
+[Leia em português](#português) | [Manual (Portuguese)](https://lucas-nunes2022.github.io/chess-com-access/manual.html) | [Privacy policy](https://lucas-nunes2022.github.io/chess-com-access/privacidade.html)
 
 ## What it does
 
