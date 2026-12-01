@@ -188,3 +188,9 @@ t('address of the review and analysis of a game', () => {
 t('the coach is not in the help of games', () => {
   for (const k of ['bot', 'online', 'problema', 'corrida']) a.ok(!X.ajuda(k, C()).some(x => x.startsWith('coach: ')), k);
 });
+t('challenge link and end reason', () => {
+  a.equal(X.linkDesafio('https://link.chess.com/play/Ab12cd'), 'https://link.chess.com/play/Ab12cd'); a.equal(X.linkDesafio(' https://link.chess.com/play/Ab12cd\n'), 'https://link.chess.com/play/Ab12cd');
+  for (const s of ['Link do Desafio', 'https://evil.com/play/x', 'https://link.chess.com.evil.com/play/x', 'https://link.chess.com/play/', 'javascript:alert(1)', '']) a.equal(X.linkDesafio(s), '', s);
+  a.ok(X.motivoValido('Fulano venceu por xeque-mate')); a.ok(X.motivoValido('Fulano won by resignation'));
+  for (const s of ['não terminada', 'unterminated', 'no terminada', '']) a.ok(!X.motivoValido(s), s);
+});

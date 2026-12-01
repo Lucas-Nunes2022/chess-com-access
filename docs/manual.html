@@ -26,7 +26,7 @@ code,kbd{background:var(--caixa);padding:.1rem .35rem;border-radius:.25rem;font:
 <a class="pular" href="#conteudo">Ir para o conteúdo</a>
 <header>
 <h1>Manual do Chess Access</h1>
-<p>Versão 0.10. O Chess Access é uma extensão gratuita para jogar no chess.com com leitor de tela. Você digita o lance, e o leitor fala a resposta.</p>
+<p>Versão 0.11. O Chess Access é uma extensão gratuita para jogar no chess.com com leitor de tela. Você digita o lance, e o leitor fala a resposta.</p>
 </header>
 
 <nav aria-labelledby="indice">
@@ -77,7 +77,7 @@ code,kbd{background:var(--caixa);padding:.1rem .35rem;border-radius:.25rem;font:
 <li>Na janela que aparece, confirme em <strong>Adicionar extensão</strong>.</li>
 <li>Abra <a href="https://www.chess.com/home">chess.com</a>. Se a página já estava aberta, aperte <kbd>F5</kbd>.</li>
 </ol>
-<p>Deu certo se você ouvir: <q>Chess Access versão 0.10.1 pronto</q>.</p>
+<p>Deu certo se você ouvir: <q>Chess Access versão 0.11.0 pronto</q>.</p>
 
 <h2 id="conhecer">3. Conhecendo a extensão</h2>
 <p>A extensão coloca um <strong>campo de texto</strong> no começo da página. É nele que você digita tudo: lances e comandos. Depois de digitar, aperte <kbd>Enter</kbd>.</p>
@@ -256,7 +256,8 @@ code,kbd{background:var(--caixa);padding:.1rem .35rem;border-radius:.25rem;font:
 <tr><td><code>casual</code></td><td>Sem rating.</td></tr>
 <tr><td><code>rated</code></td><td>Com rating.</td></tr>
 <tr><td><code>cancel</code></td><td>Cancela a busca.</td></tr>
-<tr><td><code>challenge nome</code></td><td>Abre um desafio contra um usuário. Depois, <code>play</code> envia.</td></tr>
+<tr><td><code>friend nome</code></td><td>Abre um desafio contra um usuário. Depois, <code>play</code> envia. O mesmo que <code>challenge nome</code>.</td></tr>
+<tr><td><code>link</code></td><td>Cria um link de desafio e já copia.</td></tr>
 </tbody>
 </table>
 <table>
@@ -270,6 +271,23 @@ code,kbd{background:var(--caixa);padding:.1rem .35rem;border-radius:.25rem;font:
 <tr><td><code>abort</code></td><td>Aborta, só no comecinho.</td></tr>
 </tbody>
 </table>
+
+<h3>Jogando com um amigo</h3>
+<p>Há dois jeitos. Nos dois, escolha antes se vale rating, com <code>casual</code> ou <code>rated</code>, e o tempo, com <code>time 10</code>, por exemplo.</p>
+<h4>Pelo nome de usuário</h4>
+<ol>
+<li>Digite <code>friend</code> e o nome dele no chess.com. Por exemplo: <code>friend fulano</code>.</li>
+<li>Abre a tela do desafio. Confira o tempo e o rating em Situação, e mude se quiser.</li>
+<li>Digite <code>play</code> para enviar.</li>
+</ol>
+<h4>Por um link</h4>
+<p>Bom para mandar no WhatsApp. O primeiro que abrir o link joga com você, então mande só para o seu amigo.</p>
+<ol>
+<li>No saguão, digite <code>link</code>.</li>
+<li>Você ouve <q>Link copiado. Desafio 10 min, sem rating. Mande para o seu amigo e deixe esta página aberta</q>.</li>
+<li>Cole o link na conversa, com <kbd>Ctrl</kbd> + <kbd>V</kbd>, e espere na página. Quando ele entrar, a partida começa e é anunciada.</li>
+</ol>
+<p>Se mudar o tempo ou o rating depois, digite <code>link</code> de novo e mande o novo.</p>
 
 <h2 id="premove">9. Premove</h2>
 <p>Premove é deixar o lance marcado enquanto o oponente pensa. Assim que ele joga, o seu sai na hora. Só existe contra pessoas e precisa estar <strong>ativado nas configurações do chess.com</strong>.</p>

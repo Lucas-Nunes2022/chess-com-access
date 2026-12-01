@@ -4,7 +4,7 @@
   'use strict';
   if (window.__xaCarregado) return;
   window.__xaCarregado = true;
-  const VERSAO = '0.10.1';
+  const VERSAO = '0.11.0';
   const XA = window.XA, OPCOES = window.XAI.OPCOES, LINGUAS = window.XAI.T;
   // Review pages are allowed only for games that have already ended. No analysis of any kind is
   // available while the player has a game in progress in any tab of this browser (see the lock below).
@@ -44,7 +44,7 @@
   let painel, campo, log, tab, tabela, partes = {}, botoes = {}, celulas = {};
   let casaFoco = 'e4', origem = null, virado = null, ocupado = false, desistir = 0;
   let sans = [], fenVisto = '', eraJogo = false, eraEscolha = false, trocando = false, tempoUsado = '', saudou = false, minhaCor = 0, ultimaCorMontada = 0;
-  let P = { e: '', fen: '', base: 0, sans: [] }, eraProblema = false, tentandoDeNovo = false, pedindoEmpate = 0, eraSaguao = false, eraRevisao = '', passoAtual = 0, premove = null, sujeira = null, paginaVista = '', pedido = '', tTrava = 0, K = { fase: '', certos: 0, erros: 0, sans: [], chave: '' }, focoNoCampo = false, perdeuEm = 0, tAvisos = 0, avisosVistos = [], ultimoAviso = 0, saindo = 0, pendente = { chave: '', em: 0 }, eraArena = '', tArena = 0, querSaguao = null, querRevisao = null, lancando = false, botoesListados = [], ratingInicial = 0, eraPers = false, areaVista = '', partida = [], classes = [];
+  let P = { e: '', fen: '', base: 0, sans: [] }, eraProblema = false, tentandoDeNovo = false, pedindoEmpate = 0, eraSaguao = false, eraRevisao = '', passoAtual = 0, premove = null, sujeira = null, paginaVista = '', pedido = '', tTrava = 0, K = { fase: '', certos: 0, erros: 0, sans: [], chave: '' }, focoNoCampo = false, perdeuEm = 0, tAvisos = 0, avisosVistos = [], ultimoAviso = 0, ultimoPedido = 0, avisosFalados = new Map(), saindo = 0, pendente = { chave: '', em: 0 }, eraArena = '', tArena = 0, querSaguao = null, querRevisao = null, lancando = false, botoesListados = [], ratingInicial = 0, eraPers = false, areaVista = '', partida = [], classes = [];
   let varre = { chave: '', i: -1 }, tRever = 0, tResumo = 0;
 
   const t = () => XA.tx(cfg);
@@ -306,7 +306,7 @@
   // How it ended ("X won by resignation"), in the site's own words, when it comes with the game.
   async function motivoDoFim() {
     const motivo = () => (G()?.getHeaders?.()?.Termination || '').trim();
-    if (await esperarAte(motivo, 2000) && acabou(G()) && motivo().length < 120) falar(motivo());
+    if (await esperarAte(() => XA.motivoValido(motivo()), 3000) && acabou(G())) falar(motivo());
   }
   // What the site's coach wrote. Only after the game: nothing it says is read while playing.
   function textoTreinador() {
@@ -317,7 +317,11 @@
   }
   async function treinadorNoFim() {
     const antes = textoTreinador();
-    if (await esperarAte(() => textoTreinador() && textoTreinador() !== antes, 5000) && acabou(G()) && !emRevisao()) falar(fmt(t().coachDiz, textoTreinador()));
+    if (!await esperarAte(() => textoTreinador() && textoTreinador() !== antes, 5000)) return;
+    // The site types the text out: wait until it stops growing.
+    let ult = '', desde = Date.now();
+    await esperarAte(() => { const x = textoTreinador(); if (x !== ult) { ult = x; desde = Date.now(); } return Date.now() - desde > 900; }, 10000);
+    if (ult && ult === textoTreinador() && acabou(G()) && !emRevisao()) falar(fmt(t().coachDiz, ult));
   }
   // The site shows the change a moment after the game ends. Casual games have none.
   async function ratingDoFim() {
@@ -801,6 +805,29 @@
     if (!await esperarAte(() => XA.ritmo(texto1(quedaTempo())) === XA.ritmo(x), 2000)) return falar(t().oMarcado);
     falar(fmt(t().oMarcou, textoDesafio(rating || undefined)));
   }
+  // Challenge link: the site's button turns into the address. Entering the screen again makes sure
+  // the link has the time control and the rating that are selected now.
+  async function criarLink() {
+    if (lancando) return falar(t().aguarde);
+    lancando = true;
+    try {
+      const bs = () => [...(lateral()?.querySelectorAll('button') || [])].filter(visivel);
+      const voltar = () => bs().find(b => /^(voltar|volver|atr.s|back)$/i.test(rotuloDe(b)));
+      const abrir = () => bs().find(b => /^(desafio personalizado|desaf.o personalizado|custom challenge)$/i.test(rotuloDe(b)));
+      const criar1 = () => bs().find(b => /^(link do desafio|enlace del? desaf.o|challenge link)$/i.test(rotuloDe(b)));
+      const pronto = () => bs().map(b => XA.linkDesafio(rotuloDe(b))).find(Boolean) || '';
+      if (pronto() && voltar()) { voltar().click(); await esperarAte(abrir, 2000); }
+      if (!criar1()) { abrir()?.click(); await esperarAte(criar1, 2500); }
+      if (jogando(G()) || !criar1()) return falar(t().semBotao);
+      const desc = [texto1(quedaTempo()), textoRating()].filter(Boolean).join(', ');
+      criar1().click();
+      if (!await esperarAte(pronto, 4000)) return falar(t().lkNao);
+      const link = pronto();
+      let ok = false;
+      try { await navigator.clipboard.writeText(link); ok = true; } catch { ok = copiarAntigo(link); }
+      falar(ok ? fmt(t().lkOk, desc) : fmt(t().lkTexto, link));
+    } finally { lancando = false; }
+  }
   async function marcarRating(quer) {
     await abrirRitmos();
     const k = chaveRating();
@@ -849,6 +876,7 @@
     switch (c) {
       case 'time': if (s) desafio(resto); else falar(t().oSoSaguao); return true;
       case 'play': case 'start': if (s) lancar(); else falar(t().oSoSaguao); return true;
+      case 'link': if (s) criarLink(); else falar(t().oSoSaguao); return true;
       case 'rated': case 'casual': if (s) marcarRating(c === 'rated'); else falar(t().oSoSaguao); return true;
       case 'cancel': if (jogando(g)) { cancelarPremove(); return true; }
         if (!jogando(g) && clicarBotao(RE.cancelar)) falar(t().oCancelado); return true;
@@ -1085,7 +1113,7 @@
     falar(frase);
   }
   async function entrarArena(b) {
-    const antes = Date.now();
+    const antes = ultimoPedido = Date.now();
     b.click();
     falar(t().arPedido);
     // The answer is either the button going away or a notice with the reason.
@@ -1159,6 +1187,10 @@
       if (emJogo && /desafi|challenge/i.test(a.txt)) continue;
       // The player's own request was already announced.
       if (a.opcoes.some(x => RE.cancelar.test(x))) continue;
+      // The same notice may come and go, or come twice.
+      const antes = avisosFalados.get(a.txt) || 0;
+      avisosFalados.set(a.txt, Date.now());
+      if (Date.now() - antes < 30000 && Date.now() - ultimoPedido > 8000) continue;
       ultimoAviso = Date.now();
       falarAviso(a);
     }
@@ -1209,16 +1241,19 @@
     falar(fmt(t().navIndo, nome));
     b.click();
   }
+  function copiarAntigo(texto) {
+    const foco = document.activeElement, a = el('textarea', { value: texto });
+    let ok = false;
+    a.style.cssText = 'position:fixed;left:-9999px'; a.setAttribute('aria-hidden', 'true');
+    painel.append(a); a.select();
+    try { ok = document.execCommand('copy'); } catch { ok = false; }
+    a.remove(); foco?.focus();
+    return ok;
+  }
   async function copiar(texto, nome) {
     let ok = false;
     try { await navigator.clipboard.writeText(texto); ok = true; } catch { /* fallback below */ }
-    if (!ok) {
-      const foco = document.activeElement, a = el('textarea', { value: texto });
-      a.style.cssText = 'position:fixed;left:-9999px'; a.setAttribute('aria-hidden', 'true');
-      painel.append(a); a.select();
-      try { ok = document.execCommand('copy'); } catch { ok = false; }
-      a.remove(); foco?.focus();
-    }
+    if (!ok) ok = copiarAntigo(texto);
     falar(ok ? fmt(t().copiado, nome) : t().naoCopiado);
   }
   function exportar(c, arg) {
@@ -1274,7 +1309,8 @@
     if (!a && (c === 'accept' || c === 'decline')) return void clicarBotao(c === 'accept' ? RE.aceitar : RE.recusar);
     if (c === 'buttons' || (c === 'press' && a)) return comandoBotoes(c, a);
     if (emTorneios() && !a && comandoTorneio(c)) return;
-    if (c === 'challenge') return navegar('challenge', a);
+    if (c === 'challenge' || c === 'friend') return navegar('challenge', a);
+    if (!a && c === 'link') return falar(t().oSoSaguao);
     if (!a && (c === 'play' || c === 'online')) return navegar('play');
     if (!a && Object.hasOwn(NAVEGA, c)) return navegar(NAVEGA[c]);
     if (c === 'lang' && OPCOES.lingua.includes(a)) return mudar('lingua', a);
@@ -1313,7 +1349,8 @@
     if (emArena() && comandoArena(c)) return;
     if (emCorrida() && comandoCorrida(c, a)) return;
     if (c === 'pgn' || c === 'fen') return exportar(c, a);
-    if (c === 'challenge') return navegar('challenge', a);
+    if (c === 'challenge' || c === 'friend') return navegar('challenge', a);
+    if (so && c === 'link' && !noSaguao(g)) return falar(jogando(g) ? t().navJogo : t().oSoSaguao);
     if (emLivre() && c === 'load') return carregar(s.slice(c0.length).trim());
     if (emLivre() && so && c === 'new') { achar(/^(nova an.lise|nuevo an.lisis|new analysis)/i)?.click(); return falar(t().lInicio); }
     if (so && Object.hasOwn(NAVEGA, c)) return navegar(NAVEGA[c]);

@@ -204,12 +204,17 @@
     return m ? `${m[1] || ''}/analysis/game/${m[2] || 'live'}/${m[3]}/${tela}` : null;
   }
 
+  // The site's challenge link, as shown on its button. Anything else is refused.
+  const linkDesafio = s => ((s || '').trim().match(/^https:\/\/link\.chess\.com\/play\/[\w-]+$/) || [''])[0];
+  // "unterminated" and the like are what the site writes before it knows how the game ended.
+  const motivoValido = s => !!s && s.length < 120 && !/n.o terminad|no terminad|sin terminar|unterminated|not terminated|in progress|em andamento/i.test(s);
+
   // Help by area. Entries are found by their command; "next#2" is the second "next" entry.
   const LANCES = ['e4', 'Nf3', 'e2e4', '00', '000', 'a8=Q'];
   const POS = ['m', 'p', 'p N', 'p n', 'p X', 'p x', 's e', 's 4', 'b', 'b e4'];
   const REVER = ['prev', 'next', 'first', 'end'];
   const AREAS = {
-    saguao: ['event', 'close', 'time 5+3', 'time 30s', 'time', 'play', 'casual', 'rated', 'cancel', 'rating'],
+    saguao: ['event', 'close', 'link', 'friend nome', 'time 5+3', 'time 30s', 'time', 'play', 'casual', 'rated', 'cancel', 'rating'],
     escolha: ['play', 'bot', 'bot june', 'time', 'time 10', 'time 15+10', 'time 0', 'color w', 'color b', 'color r'],
     bot: [...LANCES, 'l', 'c', 'o', 't', ...POS, ...REVER, 'takeback', 'resign'],
     online: [...LANCES, 'premove', 'l', 'c', 'o', 'rating', 't', ...POS, ...REVER, 'cancel', 'draw', 'accept', 'decline', 'takeback', 'abort', 'resign'],
@@ -334,6 +339,6 @@
     return -1;
   }
 
-  const api = { paginaDaAnalise, pgnLimpo, ehMenu, ehEntrada, paginaDaPartida, classeDaCor, RUINS, AREAS, ajuda, falarNota, pseudo, acharPremove, lerRating, falarRating, ehRitmo, ritmo, tempo, acharNome, COLUNAS, tx, padrao, validar, lerFen, casa, coluna, descrever, rotuloCasa, falarSan, falarLance, uci, acharLance, pecasDaCor, lado, listarPecas, listarLinha, raio };
+  const api = { linkDesafio, motivoValido, paginaDaAnalise, pgnLimpo, ehMenu, ehEntrada, paginaDaPartida, classeDaCor, RUINS, AREAS, ajuda, falarNota, pseudo, acharPremove, lerRating, falarRating, ehRitmo, ritmo, tempo, acharNome, COLUNAS, tx, padrao, validar, lerFen, casa, coluna, descrever, rotuloCasa, falarSan, falarLance, uci, acharLance, pecasDaCor, lado, listarPecas, listarLinha, raio };
   if (typeof module !== 'undefined') module.exports = api; else raiz.XA = api;
 })(typeof window !== 'undefined' ? window : globalThis);
