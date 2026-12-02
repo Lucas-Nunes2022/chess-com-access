@@ -90,7 +90,7 @@ code,kbd{background:var(--caixa);padding:.1rem .35rem;border-radius:.25rem;font:
 </ol>
 <p>Para <strong>atualizar</strong>, troque os arquivos da pasta pelos novos, ative <strong>Recarregar</strong> no Chess Access, na tela de extensões, e aperte <kbd>F5</kbd> no chess.com. Antes de instalar pela loja, <strong>remova</strong> esta, para não ficarem duas.</p>
 <h3>Como saber se deu certo</h3>
-<p>Deu certo se você ouvir: <q>Chess Access versão 0.12.1 pronto</q>.</p>
+<p>Deu certo se você ouvir: <q>Chess Access versão 0.12.2 pronto</q>.</p>
 
 <h2 id="conhecer">3. Conhecendo a extensão</h2>
 <p>A extensão coloca um <strong>campo de texto</strong> no começo da página. É nele que você digita tudo: lances e comandos. Depois de digitar, aperte <kbd>Enter</kbd>.</p>
@@ -268,7 +268,7 @@ code,kbd{background:var(--caixa);padding:.1rem .35rem;border-radius:.25rem;font:
 <tr><td><code>play</code></td><td>Lança o desafio com o tempo escolhido.</td></tr>
 <tr><td><code>casual</code></td><td>Sem rating.</td></tr>
 <tr><td><code>rated</code></td><td>Com rating.</td></tr>
-<tr><td><code>cancel</code></td><td>Cancela a busca.</td></tr>
+<tr><td><code>cancel</code></td><td>Cancela a busca ou o link de desafio.</td></tr>
 <tr><td><code>friend nome</code></td><td>Abre um desafio contra um usuário. Depois, <code>play</code> envia. O mesmo que <code>challenge nome</code>.</td></tr>
 <tr><td><code>link</code></td><td>Cria um link de desafio e já copia.</td></tr>
 </tbody>
@@ -279,11 +279,12 @@ code,kbd{background:var(--caixa);padding:.1rem .35rem;border-radius:.25rem;font:
 <tbody>
 <tr><td><code>rating</code></td><td>O seu rating e o do oponente.</td></tr>
 <tr><td><code>draw</code></td><td>Propõe empate. Precisa de <kbd>Enter</kbd> de novo.</td></tr>
-<tr><td><code>accept</code></td><td>Aceita uma proposta.</td></tr>
-<tr><td><code>decline</code></td><td>Recusa uma proposta.</td></tr>
+<tr><td><code>yes</code></td><td>Aceita o que o oponente propôs: empate, voltar lance, revanche.</td></tr>
+<tr><td><code>no</code></td><td>Recusa a proposta.</td></tr>
 <tr><td><code>abort</code></td><td>Aborta, só no comecinho.</td></tr>
 </tbody>
 </table>
+<p>Quando o oponente propõe algo, você ouve a proposta e <q>Digite yes para aceitar ou no para recusar</q>. Também vale <code>sim</code> e <code>não</code>. Depois da partida, serve para o pedido de revanche, e no saguão, para o desafio de um amigo.</p>
 
 <h3>Jogando com um amigo</h3>
 <p>Há dois jeitos. Nos dois, escolha antes se vale rating, com <code>casual</code> ou <code>rated</code>, e o tempo, com <code>time 10</code>, por exemplo.</p>
@@ -297,10 +298,10 @@ code,kbd{background:var(--caixa);padding:.1rem .35rem;border-radius:.25rem;font:
 <p>Bom para mandar no WhatsApp. O primeiro que abrir o link joga com você, então mande só para o seu amigo.</p>
 <ol>
 <li>No saguão, digite <code>link</code>.</li>
-<li>Você ouve <q>Link copiado. Desafio 10 min, sem rating. Mande para o seu amigo e deixe esta página aberta</q>.</li>
+<li>Você ouve <q>Link copiado. Desafio 10 min, sem rating. Mande para o seu amigo e deixe esta página aberta. Para desistir do link, digite cancel</q>.</li>
 <li>Cole o link na conversa, com <kbd>Ctrl</kbd> + <kbd>V</kbd>, e espere na página. Quando ele entrar, a partida começa e é anunciada.</li>
 </ol>
-<p>Se mudar o tempo ou o rating depois, digite <code>link</code> de novo e mande o novo.</p>
+<p>Enquanto o link estiver aberto, <code>play</code> e <code>link</code> não funcionam, para não lançar outro desafio sem querer. Para jogar com outra pessoa, ou mudar o tempo ou o rating do link, digite <code>cancel</code> antes.</p>
 
 <h2 id="premove">9. Premove</h2>
 <p>Premove é deixar o lance marcado enquanto o oponente pensa. Assim que ele joga, o seu sai na hora. Só existe contra pessoas e precisa estar <strong>ativado nas configurações do chess.com</strong>.</p>

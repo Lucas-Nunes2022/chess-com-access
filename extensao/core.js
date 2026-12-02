@@ -225,11 +225,11 @@
   const POS = ['m', 'p', 'p N', 'p n', 'p X', 'p x', 's e', 's 4', 'b', 'b e4'];
   const REVER = ['prev', 'next', 'first', 'end'];
   const AREAS = {
-    saguao: ['event', 'close', 'link', 'friend nome', 'time 5+3', 'time 30s', 'time', 'play', 'casual', 'rated', 'cancel', 'rating'],
+    saguao: ['event', 'close', 'link', 'friend nome', 'time 5+3', 'time 30s', 'time', 'play', 'casual', 'rated', 'cancel', 'yes', 'no', 'rating'],
     escolha: ['play', 'bot', 'bot june', 'time', 'time 10', 'time 15+10', 'time 0', 'color w', 'color b', 'color r'],
     bot: [...LANCES, 'l', 'c', 'o', 't', ...POS, ...REVER, 'takeback', 'resign'],
-    online: [...LANCES, 'premove', 'l', 'c', 'o', 'rating', 't', ...POS, ...REVER, 'cancel', 'draw', 'accept', 'decline', 'takeback', 'abort', 'resign'],
-    fim: ['r', 'rating', 'rematch', 'rematch swap', 'new', 'coach', 'review', 'analysis', 'pgn', 'pgn full', 'fen', ...REVER, 'l', 'c', 'o', ...POS],
+    online: [...LANCES, 'premove', 'l', 'c', 'o', 'rating', 't', ...POS, ...REVER, 'cancel', 'draw', 'yes', 'no', 'takeback', 'abort', 'resign'],
+    fim: ['r', 'rating', 'rematch', 'rematch swap', 'yes', 'no', 'new', 'coach', 'review', 'analysis', 'pgn', 'pgn full', 'fen', ...REVER, 'l', 'c', 'o', ...POS],
     tema: ['theme', 'theme garfo', 'play'],
     problema: [...LANCES, 'hint', 'v', 'retry', 'next#2', 'l', 't', ...POS],
     revisao: ['stats', 'errors', 'coach', 'play', 'next#3', 'prev', 'first', 'end', 'l', 'r', ...POS, 'analysis', 'pgn', 'pgn full', 'fen', 'new'],

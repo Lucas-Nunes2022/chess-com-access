@@ -32,7 +32,7 @@ It runs in the page (`"world": "MAIN"`) and uses two things:
 
 ## Status
 
-Early prototype, 0.12.1. Interface in Portuguese, Spanish and English. Pure logic has automated tests, and the interface was tested on a simulated board. On the real site, earlier versions were used with a screen reader in bot games and in complete online games, including promotion, clocks and the rating change. Premoves were also used there. Watching a broadcast game was also used there. Still to be verified there with this version: engine lines and move classifications in the analysis, draw offers, rated puzzles, timed Rush, Battle, playing inside a tournament, joining through a challenge link, the analysis lock between tabs, Spanish, and some of the settings.
+Early prototype, 0.12.2. Interface in Portuguese, Spanish and English. Pure logic has automated tests, and the interface was tested on a simulated board. On the real site, earlier versions were used with a screen reader in bot games and in complete online games, including promotion, clocks and the rating change. Premoves were also used there. Watching a broadcast game was also used there. Still to be verified there with this version: answering offers with yes and no, cancelling a challenge link, engine lines and move classifications in the analysis, draw offers, rated puzzles, timed Rush, Battle, playing inside a tournament, joining through a challenge link, the analysis lock between tabs, Spanish, and some of the settings.
 
 ## Privacy
 
@@ -110,12 +110,13 @@ Em `https://www.chess.com/play/online`:
 | `play` | lança o desafio com o ritmo escolhido |
 | `rated` / `casual` | com / sem rating |
 | `friend nome` | desafia um amigo pelo nome |
-| `link` | cria um link de desafio e já copia |
+| `link` | cria um link de desafio e já copia; com ele aberto, `play` e `link` esperam um `cancel` |
 | um lance na vez do oponente | premove, se estiver ativado no site; outro lance troca |
 | Enter vazio | cancela o premove |
-| `cancel` | cancela a busca ou o premove |
+| `cancel` | cancela a busca, o link de desafio ou o premove |
 | `rating` | seu rating e o do oponente, com a diferença da partida |
-| `abort` / `draw` / `accept` / `decline` | abortar / propor empate / aceitar / recusar |
+| `abort` / `draw` | abortar / propor empate |
+| `yes` / `no` | aceita / recusa o que o oponente propôs (empate, voltar lance, revanche, desafio), que é anunciado |
 
 ### Revisão da partida
 
