@@ -4,7 +4,7 @@
   'use strict';
   if (window.__xaCarregado) return;
   window.__xaCarregado = true;
-  const VERSAO = '0.12.5';
+  const VERSAO = '0.12.6';
   const XA = window.XA, OPCOES = window.XAI.OPCOES, LINGUAS = window.XAI.T;
   // Review pages are allowed only for games that have already ended. No analysis of any kind is
   // available while the player has a game in progress in any tab of this browser (see the lock below).
@@ -867,11 +867,25 @@
     const alvo = () => ritmos().find(b => XA.ritmo(texto1(b)) === XA.ritmo(x));
     const opcoes = ritmos().map(texto1).join(', ');
     if (!x) return falar(fmt(t().tempos, opcoes));
-    if (!XA.ritmo(x) || !alvo()) return falar(fmt(t().semTempo, opcoes));
+    // Not one of the site's buttons: its custom time form, with minutes, seconds and increment.
+    if (!alvo()) return XA.relogio(x) && formPerson() ? ritmoPerson(XA.relogio(x)) : falar(fmt(t().semTempo, opcoes));
+    if (!XA.ritmo(x)) return falar(fmt(t().semTempo, opcoes));
     const rating = textoRating(); // the menu may close after the choice
     alvo().click();
     // Only selects: the challenge is sent by "play".
     if (!await esperarAte(() => XA.ritmo(texto1(quedaTempo())) === XA.ritmo(x), 2000)) return falar(t().oMarcado);
+    falar(fmt(t().oMarcou, textoDesafio(rating || undefined)));
+  }
+  const formPerson = () => lateral()?.querySelector('form.time-selector-custom-component');
+  async function ritmoPerson(q) {
+    const f = formPerson(), [m, s, i] = f.querySelectorAll('input'), rating = textoRating();
+    // The site's form only sees what is typed: set the value as typing would.
+    const escrever = (e, v) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(e, String(v)); e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); };
+    if (!m || !s || !i) return falar(t().oMarcado);
+    escrever(m, Math.floor(q.seg / 60)); escrever(s, q.seg % 60); escrever(i, q.inc);
+    (f.querySelector('button[type="submit"]') || f.querySelector('button'))?.click();
+    const igual = () => { const r = XA.relogio(texto1(quedaTempo())); return !!r && r.seg === q.seg && r.inc === q.inc; };
+    if (!await esperarAte(igual, 2000)) return falar(t().oMarcado);
     falar(fmt(t().oMarcou, textoDesafio(rating || undefined)));
   }
   // Challenge link: the site's button turns into the address. Entering the screen again makes sure

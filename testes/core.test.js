@@ -106,6 +106,10 @@ t('game setup: times and bot names', () => {
 t('online time controls keep minutes, seconds and days apart', () => {
   const r = { '5 + 3': '5+3', '5+3': '5+3', '10 min': '10', '10': '10', '1 min': '1', '1 dia': '1d', '3 dias': '3d', '3d': '3d', '3 days': '3d', '30 segs': '30s', '30s': '30s', '30 sec': '30s', '20 segs + 1': '20s+1', '20s+1': '20s+1', '10 min (Rápido)': '10', '5 + 3 (Blitz)': '5+3', '5|3': '5+3', abc: '', '': '' };
   for (const k in r) a.equal(X.ritmo(k), r[k], k);
+  // Custom clocks: what is typed and what the site shows end up the same.
+  const rel = { '45+30': [2700, 30], '45 + 30 (Rápido)': [2700, 30], '50': [3000, 0], '50 min (Rápido)': [3000, 0], '30s': [30, 0], '30 segs (Bullet)': [30, 0], '1:30+1': [90, 1], '1:30 + 1 (Bullet)': [90, 1], '90s+1': [90, 1] };
+  for (const k in rel) a.deepEqual(X.relogio(k), { seg: rel[k][0], inc: rel[k][1] }, k);
+  for (const k of ['1 dia', '3 dias', '0', 'abc', '']) a.equal(X.relogio(k), null, k);
 });
 t('only real time controls are taken as such', () => {
   for (const s of ['30 s', '3 d', '1 min', '5 + 3', '30 segs', '20 segs + 1', '1 dia', '3 dias', '3 days', '3 días', '30 sec', '10 + 5']) a.ok(X.ehRitmo(s), s);

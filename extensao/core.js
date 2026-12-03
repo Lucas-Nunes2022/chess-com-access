@@ -225,7 +225,7 @@
   const POS = ['m', 'p', 'p N', 'p n', 'p X', 'p x', 's e', 's 4', 'b', 'b e4'];
   const REVER = ['prev', 'next', 'first', 'end'];
   const AREAS = {
-    saguao: ['event', 'close', 'link', 'friend nome', 'time 5+3', 'time 30s', 'time', 'play', 'casual', 'rated', 'cancel', 'yes', 'no', 'rating'],
+    saguao: ['event', 'close', 'link', 'friend nome', 'time 5+3', 'time 30s', 'time 45+30', 'time', 'play', 'casual', 'rated', 'cancel', 'yes', 'no', 'rating'],
     escolha: ['play', 'bot', 'bot june', 'time', 'time 10', 'time 15+10', 'time 0', 'color w', 'color b', 'color r'],
     bot: [...LANCES, 'l', 'c', 'o', 't', ...POS, ...REVER, 'takeback', 'resign'],
     online: [...LANCES, 'premove', 'l', 'c', 'o', 'rating', 't', ...POS, ...REVER, 'cancel', 'draw', 'yes', 'no', 'takeback', 'abort', 'resign'],
@@ -324,12 +324,20 @@
   const tempo = s => /\d/.test(s) ? (s.match(/\d+(\s*[+|]\s*\d+)?/)[0]).replace(/\s/g, '').replace('|', '+') : '0';
   // Online time controls carry a unit: "5 + 3" is "5+3", "20 segs + 1" is "20s+1", "3 dias" is "3d".
   // "422.259 playing" starts with a digit too, so labels must look like a time control.
-  const ehRitmo = s => /^\d+\s*(min|seg|sec|s\b|dia|día|day|d\b)[a-zí]*\.?(\s*[+|]\s*\d+)?$|^\d+\s*[+|]\s*\d+$/i.test(s.trim());
+  const ehRitmo = s => /^\d+(:\d{1,2})?\s*(min|seg|sec|s\b|dia|día|day|d\b)[a-zí]*\.?(\s*[+|]\s*\d+)?$|^\d+(:\d{1,2})?\s*[+|]\s*\d+$/i.test(s.trim());
   function ritmo(s) {
     const m = s.trim().toLowerCase().match(/^(\d+)\s*([a-zí]*)\.?\s*(?:[+|]\s*(\d+))?/);
     if (!m) return '';
     const u = /^s/.test(m[2]) ? 's' : /^d/.test(m[2]) ? 'd' : '';
     return m[1] + u + (m[3] ? '+' + m[3] : '');
+  }
+  // Any clock as seconds and increment, typed ("45+30", "50", "30s", "1:30+1") or as the site shows it
+  // ("45 + 30 (Rápido)", "50 min", "30 segs", "1:30 + 1"). Days are not a clock: null.
+  function relogio(s) {
+    const m = (s || '').replace(/\s*\(.*\)\s*$/, '').trim().toLowerCase().match(/^(\d+)(?::(\d{1,2}))?\s*(min[a-z]*|s(?:eg|ec)?[a-z]*)?\.?\s*(?:[+|]\s*(\d+))?$/);
+    if (!m) return null;
+    const seg = /^s/.test(m[3] || '') && !m[2] ? +m[1] : +m[1] * 60 + (+m[2] || 0);
+    return seg > 0 ? { seg, inc: +m[4] || 0 } : null;
   }
   // "(628)" or "628 +228" becomes { valor: 628, dif: 228 }; dif is null when the site shows no change.
   function lerRating(nota, mudanca) {
@@ -353,6 +361,6 @@
     return -1;
   }
 
-  const api = { partidaEvento, podeTerJogo, linkDesafio, motivoValido, paginaDaAnalise, pgnLimpo, ehMenu, ehEntrada, paginaDaPartida, classeDaCor, RUINS, AREAS, ajuda, falarNota, pseudo, acharPremove, lerRating, falarRating, ehRitmo, ritmo, tempo, acharNome, COLUNAS, tx, padrao, validar, lerFen, casa, coluna, descrever, rotuloCasa, falarSan, falarLance, uci, acharLance, pecasDaCor, lado, listarPecas, listarLinha, raio };
+  const api = { partidaEvento, podeTerJogo, linkDesafio, motivoValido, paginaDaAnalise, pgnLimpo, ehMenu, ehEntrada, paginaDaPartida, classeDaCor, RUINS, AREAS, ajuda, falarNota, pseudo, acharPremove, lerRating, falarRating, ehRitmo, ritmo, relogio, tempo, acharNome, COLUNAS, tx, padrao, validar, lerFen, casa, coluna, descrever, rotuloCasa, falarSan, falarLance, uci, acharLance, pecasDaCor, lado, listarPecas, listarLinha, raio };
   if (typeof module !== 'undefined') module.exports = api; else raiz.XA = api;
 })(typeof window !== 'undefined' ? window : globalThis);
