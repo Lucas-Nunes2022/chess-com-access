@@ -32,7 +32,7 @@ It runs in the page (`"world": "MAIN"`) and uses two things:
 
 ## Status
 
-Early prototype, 0.12.4. Interface in Portuguese, Spanish and English. Pure logic has automated tests, and the interface was tested on a simulated board. On the real site, earlier versions were used with a screen reader in bot games and in complete online games, including promotion, clocks and the rating change. Premoves were also used there. Watching a broadcast game was also used there. Still to be verified there with this version: answering offers with yes and no, cancelling a challenge link, engine lines and move classifications in the analysis, draw offers, rated puzzles, timed Rush, Battle, playing inside a tournament, joining through a challenge link, the analysis lock between tabs, Spanish, and some of the settings.
+Early prototype, 0.12.5. Interface in Portuguese, Spanish and English. Pure logic has automated tests, and the interface was tested on a simulated board. On the real site, earlier versions were used with a screen reader in bot games and in complete online games, including promotion, clocks and the rating change. Premoves were also used there. Watching a broadcast game was also used there. Still to be verified there with this version: answering offers with yes and no, cancelling a challenge link, engine lines and move classifications in the analysis, draw offers, rated puzzles, timed Rush, Battle, playing inside a tournament, joining through a challenge link, the analysis lock between tabs, Spanish, and some of the settings.
 
 ## Privacy
 

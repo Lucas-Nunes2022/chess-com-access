@@ -4,7 +4,7 @@
   'use strict';
   if (window.__xaCarregado) return;
   window.__xaCarregado = true;
-  const VERSAO = '0.12.4';
+  const VERSAO = '0.12.5';
   const XA = window.XA, OPCOES = window.XAI.OPCOES, LINGUAS = window.XAI.T;
   // Review pages are allowed only for games that have already ended. No analysis of any kind is
   // available while the player has a game in progress in any tab of this browser (see the lock below).
@@ -1195,7 +1195,9 @@
   })).filter(x => x.nome);
   const minhaLinha = () => classificacao().find(x => meuNome() && x.nome.toLowerCase().split(/[ (]/)[0] === meuNome());
   const botaoArena = re => [...(lateral()?.querySelectorAll('.arena-footer-component button, .arena-header-component button, .arena-tab-container button') || [])].find(b => visivel(b) && re.test(rotuloDe(b)));
-  const RE_ENTRAR = /^(entre|entrar|participar|join|unirse|.nete)$/i, RE_PROX = /^(pr.xim[ao]( partida| jogo)?|next( game| match)?|siguiente( partida)?)$/i;
+  const RE_ENTRAR = /^(entre|entrar|participar|join|unirse|.nete)$/i, RE_PROX = /^(pr.xim[ao]( partida| jogo)?( de arena)?|next( arena)?( game| match)?|siguiente( partida)?( de arena)?)$/i;
+  // After a tournament game the site offers the next one, in the result window and in the side panel.
+  const botaoProxArena = () => [...document.querySelectorAll('button')].find(b => visivel(b) && !painel?.contains(b) && /arena/i.test(rotuloDe(b)) && RE_PROX.test(rotuloDe(b).replace(/\s+/g, ' ')));
   const RE_SAIR = /^(sair|sair do torneio|pausar|pausa|leave|leave tournament|withdraw|pause|salir|abandonar|retirarse|cancelar|cancel)$/i;
   function textoArena() {
     const eu = minhaLinha(), tempo = limpo(naArena('.arena-header-timer'));
@@ -1231,7 +1233,7 @@
         else confirmar('leave', fmt(t().arSair, rotuloDe(b)), () => { const x = botaoArena(RE_SAIR); if (x) x.click(); else falar(t().semBotao); });
         return true;
       }
-      case 'next': {
+      case 'next': case 'continue': case 'continuar': {
         const b = botaoArena(RE_PROX);
         if (b) { b.click(); falar(t().arProx); } else falar(t().semBotao);
         return true;
@@ -1602,6 +1604,10 @@
       case 'r': case 'result': return falar(acabou(g) ? resultado() : situacao());
       case 'prev': case 'anterior': return rever('prev');
       case 'next': case 'proximo': case 'próximo': case 'siguiente': return rever('next');
+      // After a tournament game: its next game. next stays for the moves.
+      case 'continue': case 'continuar':
+        if (acabou(g) && botaoProxArena()) { botaoProxArena().click(); return falar(t().arProx); }
+        return falar(acabou(g) ? t().arSemProx : situacao());
       case 'first': return rever('first');
       case 'end': return rever('end');
       case 'takeback': case 'voltar': case 'deshacer':

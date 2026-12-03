@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_name__",
   "short_name": "Chess Access",
-  "version": "0.12.4",
+  "version": "0.12.5",
   "description": "__MSG_description__",
   "default_locale": "en",
   "homepage_url": "https://github.com/Lucas-Nunes2022/chess-com-access",
