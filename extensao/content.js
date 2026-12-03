@@ -15,8 +15,8 @@
   const emArena = () => !!document.querySelector('#board-layout-sidebar .arena-header-component') || (/^\/play\/(arena|tournament)\//.test(semLingua()) && !document.querySelector('#board-layout-sidebar button.cc-dropdown-button-component'));
   const abaSite = re => [...document.querySelectorAll('#board-layout-sidebar .tabs-tab, #board-layout-sidebar [role="tab"]')].find(e => e.offsetWidth && re.test(e.innerText.replace(/\s+/g, ' ').trim()));
   const abaNova = () => abaSite(/^(nova partida|nueva partida|new game)$/i);
-  // The close button is inside the tab: leave its text out of the name.
-  const nomeAba = e => [...e.childNodes].filter(n => !n.classList?.contains('tabs-close')).map(n => n.innerText ?? n.textContent).join(' ').replace(/\s+/g, ' ').trim();
+  // The close button is inside the tab, and so is the question the site asks before leaving an arena: only the label's own text is the name.
+  const nomeAba = e => [...(e.querySelector('.tabs-label')?.childNodes || [])].filter(n => n.nodeType === 3).map(n => n.textContent).join(' ').replace(/\s+/g, ' ').trim() || [...e.childNodes].filter(n => !n.classList?.contains('tabs-close')).map(n => n.innerText ?? n.textContent).join(' ').replace(/\s+/g, ' ').trim();
   const abaEvento = () => [...document.querySelectorAll('#board-layout-sidebar .tabs-tab')].find(e => e.offsetWidth && e.querySelector('.tabs-close') && !/^(an.lise|an.lisis|analysis|revis|review|partida$|game$)/i.test(nomeAba(e)));
   const emTorneios = () => /^\/tournaments(\/|$)/.test(semLingua());
   const emRevisao = () => emLivre() || /^\/([a-z]{2}(-[A-Z]{2})?\/)?analysis\/game\/(live|daily|computer)\/[\w-]+/.test(location.pathname);
@@ -215,9 +215,11 @@
     painel = el('section', { id: 'xa-painel', lang: cfg.lingua },
       h(2, t().titulo), el('label', { htmlFor: 'xa-campo', textContent: t().campo + ' ' }), campo,
       h(3, t().estado), partes.estado, h(3, t().ultimo), partes.ultimo, h(3, t().relogios), partes.relogios,
-      h(3, t().pecasT), h(4, t().brancas), partes.w, h(4, t().pretas), partes.b,
-      h(3, t().tabela), tabela, h(3, t().lances), partes.lances,
-      h(3, t().interativo), tab, h(3, t().mensagens), log,
+      // Pieces, boards and moves: hidden while there is no game, in the lobby or waiting for a pairing.
+      partes.jogo = el('div', {}, h(3, t().pecasT), h(4, t().brancas), partes.w, h(4, t().pretas), partes.b,
+        h(3, t().tabela), tabela, h(3, t().lances), partes.lances,
+        h(3, t().interativo), tab),
+      h(3, t().mensagens), log,
       h(3, t().config), partes.config,
       partes.ajudaT = el('h3', { id: 'xa-ajuda', tabIndex: -1 }), partes.ajuda = el('div', {}), ...vivas);
     areaVista = '';
@@ -287,7 +289,19 @@
     const g = G(), l = linhaAtual(g);
     return jogando(g) || assistindo(g) || g.isAtEndOfLine() ? g.getLastMove?.() : l[l.length - 1];
   }
-  const ultimo = () => { const l = lanceDoL(); return l ? XA.falarLance(l, cfg) : t().comeco; };
+  const ultimo = () => { const l = lanceDoL(); return l ? XA.falarLance(l, cfg) : semJogo() || t().comeco; };
+  // In the tournament, before the site pairs the player, the board shows a game that has not started.
+  // Lobby, search, tournament between games: the board is only a placeholder. What to say instead of its move and clocks.
+  function semJogo() {
+    const g = G();
+    if (!g || jogando(g) || acabou(g) || (g.getHistorySANs?.() || []).length) return '';
+    const a = area();
+    if (a === 'arena') return esperaArena();
+    return a === 'busca' ? t().locais.busca : ['saguao', 'escolha', 'fora'].includes(a) ? t().semPartida : '';
+  }
+  const semLanceArena = () => { const g = G(); return emArena() && !jogando(g) && !acabou(g) && !(g?.getHistorySANs?.() || []).length; };
+  // While the site looks for an opponent its button says Cancel; out of the queue it says Next game.
+  const esperaArena = () => botaoArena(RE_PROX) ? t().arParado : !botaoArena(RE_ENTRAR) && (minhaLinha() || botaoArena(RE_SAIR)) ? t().arAguarda : t().semPartida;
 
   function situacao() {
     const g = G();
@@ -299,6 +313,7 @@
       return { certo: t().pResolvido, errado: t().pErrado, nao: t().pFeito }[e] || fmt(t().pTema, t().pTodos);
     }
     if (jogando(g)) return vezDe(g) === g.getPlayingAs() ? t().suaVez : t().vezDele;
+    if (semLanceArena()) return esperaArena();
     return acabou(g) ? resultado() : t().semPartida;
   }
   const resultado = () => ({ '1-0': t().fimB, '0-1': t().fimP, '1/2-1/2': t().fimE })[G()?.getResult?.()] || t().fimX;
@@ -318,12 +333,22 @@
   const nomeDe = cor => areaTexto(ladoDe(cor), '.player-name-name') || areaTexto(ladoDe(cor), '[class*="username"]') || (cor === 'w' ? t().brancas : t().pretas);
   const relogioDe = cor => (areaTexto(ladoDe(cor), '.clock-value, .move-time-content, [class*="clock-time"]').match(/\d+(:\d+)+([.,]\d)?/) || ['-'])[0];
   function relogios() {
+    const sem = semJogo(); if (sem) return sem;
     if (assistindo(G()) || terminadaDeOutros(G())) return ['w', 'b'].map(k => fmt(t().asClk, nomeDe(k), relogioDe(k))).join('. ');
     const ler = l => (areaTexto(l, '.move-time-content, [class*="clock-time"]').match(/\d+(:\d+)+([.,]\d)?/) || [''])[0];
     const eu = ler('bottom'), ele = ler('top');
     return eu || ele ? `${t().eu} ${eu || '-'}. ${t().ele} ${ele || '-'}` : t().semRelogio;
   }
-  const oponente = () => `${areaTexto('top', '[class*="username"]') || t().desconhecido} ${rating('top')?.valor || ''}`.trim();
+  const oponente = () => [`${areaTexto('top', '[class*="username"]') || t().desconhecido} ${rating('top')?.valor || ''}`.trim(), paisDe('top')].filter(Boolean).join(', ');
+  // The site shows the country only as a flag: its tooltip, or the code in its class (country-tr), named in the panel's language.
+  function paisDe(lado) {
+    const f = document.getElementById('board-layout-player-' + lado)?.querySelector('[class*="country-flag"]');
+    if (!f) return '';
+    const dica = f.getAttribute('v-tooltip') || f.getAttribute('title') || f.getAttribute('aria-label');
+    if (dica) return dica.trim();
+    const cod = ([...f.classList].find(c => /^country-[a-z]{2}$/.test(c)) || '').slice(8).toUpperCase();
+    try { const n = cod && new Intl.DisplayNames([cfg.lingua], { type: 'region' }).of(cod); return n && n !== cod ? n : ''; } catch { return ''; }
+  }
   const nomeProvisorio = () => /^(advers.rio|oponente|rival|opponent|)$/i.test(areaTexto('top', '[class*="username"]'));
   const rating = l => XA.lerRating(areaTexto(l, '.rating-score-rating') || areaTexto(l, '[class*="user-rating"], [class*="rating"]'), areaTexto(l, '.rating-score-change'));
   function textoRatings() {
@@ -369,6 +394,8 @@
     };
     if (area() !== areaVista) mostrarAjuda(area());
     por(partes.estado, textoEstado()); por(partes.ultimo, ultimo()); por(partes.relogios, relogios());
+    const vazio = !!semJogo();
+    if (partes.jogo && partes.jogo.hidden !== vazio) partes.jogo.hidden = vazio;
     for (const k of ['w', 'b']) lista(partes[k], XA.pecasDaCor(g.getFEN(), k, cfg));
     const h = (g.getHistorySANs() || []).slice(), r = [];
     const linha = g.isAtEndOfLine() ? linhaAtual(g) : [];
@@ -427,7 +454,7 @@
     partes.ajuda.replaceChildren(...XA.ajuda(a, cfg).map(x => el('p', { textContent: x })));
   }
 
-  const ir = q => { if (botoes[q]) botoes[q].focus(); };
+  const ir = q => { if (partes.jogo?.hidden) return falar(semJogo() || t().semPartida); if (botoes[q]) botoes[q].focus(); };
 
   function ponteiro(alvo, tipo, x, y) {
     alvo.dispatchEvent(new PointerEvent(tipo, { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, button: 0, buttons: tipo === 'pointerup' ? 0 : 1, pointerId: 1, pointerType: 'mouse', isPrimary: true }));
@@ -826,6 +853,8 @@
       b.click();
       await esperarAte(() => jogando(G()) || achar(RE.cancelar) || !noSaguao(G()), 4000);
       if (jogando(G())) return; // the start of the game is announced
+      // A player still in a tournament is sent back to it by the site, and nothing is looked for.
+      if (await esperarAte(emArena, 1000)) return falar(t().arPlay);
       falar(noSaguao(G()) && !achar(RE.cancelar) ? t().oNaoLancou : fmt(t().oLancado, pedido));
     } finally { lancando = false; }
   }
@@ -915,7 +944,18 @@
       const x = abaEvento();
       if (!x || jogando(G()) || nomeAba(x) !== nome) return falar(t().arAba);
       x.querySelector('.tabs-close').click();
-      falar(await esperarAte(() => !abaEvento() || abaEvento() !== x, 2000) ? t().arFechou : t().semBotao);
+      // Closing an arena's tab asks "leave this arena?": the player has already confirmed.
+      const sim = () => [...document.querySelectorAll('.cc-confirmation-popover-buttons button, button')].find(b => visivel(b) && !painel?.contains(b) && /^(sim|s[ií]|yes)$/i.test(rotuloDe(b)) && /deixar|dejar|leave|sair|salir/i.test(b.parentElement?.parentElement?.innerText || ''));
+      const saiu = await esperarAte(sim, 1500) && !!sim();
+      if (saiu) {
+        sim().click();
+        // The popover may ignore a bare click: then the whole pointer sequence.
+        if (await esperarAte(() => !sim(), 700) === false && sim()) { const r = sim().getBoundingClientRect(); for (const tp of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) sim()?.dispatchEvent(new (tp.startsWith('pointer') ? PointerEvent : MouseEvent)(tp, { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, button: 0 })); }
+      }
+      // The site reuses the same tab for the next tournament the player is in: the name tells.
+      const outro = () => abaEvento() && nomeAba(abaEvento()) !== nome ? nomeAba(abaEvento()) : '';
+      if (!await esperarAte(() => !abaEvento() || abaEvento() !== x || outro(), 3000)) return falar(t().semBotao);
+      falar(outro() ? fmt(t().arOutro, outro()) : saiu ? t().arSaiu : t().arFechou);
     });
   }
   // Returns true when the command was handled here.
@@ -1142,18 +1182,20 @@
   const naArena = s => lateral()?.querySelector(s);
   const limpo = e => (e?.innerText || '').replace(/\s+/g, ' ').trim();
   const meuNome = () => (document.querySelector('nav a[href*="/member/"]')?.getAttribute('href') || '').match(/\/member\/([\w-]+)/)?.[1]?.toLowerCase() || '';
-  const classificacao = () => [...(lateral()?.querySelectorAll('.arena-standings-row-component') || [])].map(l => ({
+  // The site repeats the player's own row, pinned at the bottom: it is marked, and left out of the list.
+  const classificacao = (todas = true) => [...(lateral()?.querySelectorAll('.arena-standings-row-component') || [])].filter(l => todas || !l.classList.contains('arena-standings-tab-user-standing')).map(l => ({
     lugar: limpo(l.querySelector('.arena-standings-row-place')).replace(/\D/g, ''),
     nome: limpo(l.querySelector('[class*="username"]')) || limpo(l.querySelector('.cc-user-block-component')),
+    rating: limpo(l.querySelector('[class*="user-rating"]')).replace(/[()]/g, ''),
     pontos: limpo(l.querySelector('.arena-standings-row-points'))
   })).filter(x => x.nome);
   const minhaLinha = () => classificacao().find(x => meuNome() && x.nome.toLowerCase().split(/[ (]/)[0] === meuNome());
   const botaoArena = re => [...(lateral()?.querySelectorAll('.arena-footer-component button, .arena-header-component button, .arena-tab-container button') || [])].find(b => visivel(b) && re.test(rotuloDe(b)));
   const RE_ENTRAR = /^(entre|entrar|participar|join|unirse|.nete)$/i, RE_PROX = /^(pr.xim[ao]( partida| jogo)?|next( game| match)?|siguiente( partida)?)$/i;
-  const RE_SAIR = /^(sair|sair do torneio|pausar|pausa|leave|leave tournament|withdraw|pause|salir|abandonar|retirarse)$/i;
+  const RE_SAIR = /^(sair|sair do torneio|pausar|pausa|leave|leave tournament|withdraw|pause|salir|abandonar|retirarse|cancelar|cancel)$/i;
   function textoArena() {
     const eu = minhaLinha(), tempo = limpo(naArena('.arena-header-timer'));
-    return [limpo(naArena('.arena-header-info')), tempo && fmt(t().arFaltam, tempo), eu ? fmt(t().arLugar, eu.lugar, eu.pontos) : '', botaoArena(RE_ENTRAR) ? t().arJoin : ''].filter(Boolean).join('. ');
+    return [limpo(naArena('.arena-header-info')), tempo && fmt(t().arFaltam, tempo), eu ? fmt(t().arLugar, eu.lugar, eu.pontos) : '', botaoArena(RE_ENTRAR) ? t().arJoin : esperaArena() !== t().semPartida ? esperaArena() : ''].filter(Boolean).join('. ');
   }
   function confirmar(chave, frase, acao) {
     if (pendente.chave === chave && Date.now() - pendente.em <= 10000) { pendente = { chave: '', em: 0 }; return acao(); }
@@ -1192,19 +1234,40 @@
       }
       case 'close': fecharEvento(); return true;
       case 'clock': case 'c': falar(limpo(naArena('.arena-header-timer')) ? fmt(t().arFaltam, limpo(naArena('.arena-header-timer'))) : t().semRelogio); return true;
-      case 'standings': {
-        const l = classificacao();
-        if (!l.length) { falar(t().arSemClass); return true; }
-        const eu = minhaLinha();
-        if (eu) falar(fmt(t().arLugar, eu.lugar, eu.pontos));
-        l.slice(0, 10).forEach(x => falar(fmt(t().arLinha, x.lugar, x.nome, x.pontos)));
-        return true;
-      }
+      case 'standings': case 'classificação': case 'classificacao': case 'clasificación': case 'clasificacion': case 'ranking': lerClassificacao(); return true;
+      case 'details': case 'detalhes': case 'detalles': case 'info': lerDetalhes(); return true;
       // These could send a challenge outside the tournament.
       case 'new': case 'rematch': case 'revanche': case 'revancha': case 'time': case 'play': case 'start': case 'rated': case 'casual': case 'cancel': case 'draw': case 'abort': case 'accept': case 'decline': case 'bot': case 'bots': case 'color':
         falar(t().arNaoServe); return true;
     }
     return false;
+  }
+  // The standings are in one of the tournament's tabs: open it when another one is showing.
+  async function lerClassificacao() {
+    if (!classificacao().length) {
+      const aba = [...(lateral()?.querySelectorAll('.arena-tab-container .underlined-tabs-tab') || [])].find(b => /classifica|clasifica|standings|leaderboard/i.test(rotuloDe(b)));
+      if (aba) { aba.click(); await esperarAte(() => classificacao().length, 3000); }
+    }
+    const l = classificacao(false);
+    if (!l.length) return falar(t().arSemClass);
+    const eu = minhaLinha();
+    if (eu) falar(fmt(t().arLugar, eu.lugar, eu.pontos));
+    l.slice(0, 10).forEach(x => falar(fmt(t().arLinha, x.lugar, [x.nome, x.rating].filter(Boolean).join(' '), x.pontos)));
+  }
+  // The event details: a panel the site opens over the standings. Closed again if it was opened here.
+  async function lerDetalhes() {
+    const linhas = () => [...(naArena('.event-details-panel-component')?.querySelectorAll('.event-details-row-component') || [])].map(r => [limpo(r.querySelector('.event-details-row-label')), limpo(r.querySelector('.event-details-row-value'))].filter(Boolean).join(': ')).filter(Boolean);
+    let abri = false;
+    if (!linhas().length) {
+      const b = [...(lateral()?.querySelectorAll('.arena-header-component button') || [])].find(x => /detalhes|detalles|details/i.test(rotuloDe(x)));
+      if (!b) return falar(t().semBotao);
+      b.click(); abri = true;
+      await esperarAte(() => linhas().length, 3000);
+    }
+    const ls = linhas();
+    if (abri) naArena('.event-details-panel-close')?.click();
+    if (!ls.length) return falar(t().arSemDet);
+    ls.forEach(x => falar(x));
   }
   // The site's notices (corner messages) are not announced by it. Each one has a dismiss button.
   const RE_FECHAR = /^(ignorar|dispensar|descartar|dismiss|ignore)$/i;

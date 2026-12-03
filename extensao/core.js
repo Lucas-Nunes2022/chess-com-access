@@ -238,7 +238,7 @@
     assistir: ['l', 'c#2', 'o#2', 't', 'r', ...POS, ...REVER, 'eval', 'best', 'lines', 'pgn', 'pgn full', 'fen'],
     assistida: ['r', 'l', 'c#2', 'o#2', ...POS, ...REVER, 'eval', 'best', 'lines', 'pgn', 'pgn full', 'fen'],
     eventos: ['list#2', '1'],
-    arena: ['join', 'clock', 'standings', 'next#4', 'leave', 'close', 'r', 'l', ...POS, 'pgn', 'pgn full', 'fen'],
+    arena: ['join', 'clock', 'standings', 'details', 'next#4', 'leave', 'close', 'r', 'l', ...POS, 'pgn', 'pgn full', 'fen'],
     torneios: ['list', '1', 'play'],
     corridaInicio: ['rush 3', 'rush 5', 'rush survival', 'play', 'score'],
     corrida: [...LANCES, 'score', 'clock', 'l', ...POS, 'exit'],
