@@ -90,7 +90,7 @@ code,kbd{background:var(--caixa);padding:.1rem .35rem;border-radius:.25rem;font:
 </ol>
 <p>Para <strong>atualizar</strong>, troque os arquivos da pasta pelos novos, ative <strong>Recarregar</strong> no Chess Access, na tela de extensões, e aperte <kbd>F5</kbd> no chess.com. Antes de instalar pela loja, <strong>remova</strong> esta, para não ficarem duas.</p>
 <h3>Como saber se deu certo</h3>
-<p>Deu certo se você ouvir: <q>Chess Access versão 0.12.3 pronto</q>.</p>
+<p>Deu certo se você ouvir: <q>Chess Access versão 0.12.4 pronto</q>.</p>
 
 <h2 id="conhecer">3. Conhecendo a extensão</h2>
 <p>A extensão coloca um <strong>campo de texto</strong> no começo da página. É nele que você digita tudo: lances e comandos. Depois de digitar, aperte <kbd>Enter</kbd>.</p>
@@ -411,7 +411,7 @@ code,kbd{background:var(--caixa);padding:.1rem .35rem;border-radius:.25rem;font:
 <thead><tr><th scope="col">Digite</th><th scope="col">O que faz</th></tr></thead>
 <tbody>
 <tr><td><code>clock</code></td><td>Tempo do torneio.</td></tr>
-<tr><td><code>standings</code> ou <code>classificação</code></td><td>Os dez primeiros e o seu lugar.</td></tr>
+<tr><td><code>standings</code> ou <code>classificação</code></td><td>A classificação, de dez em dez, e o seu lugar. <code>more</code> lê os próximos dez.</td></tr>
 <tr><td><code>details</code></td><td>Detalhes do torneio, como criador, duração, início e regras.</td></tr>
 <tr><td><code>next</code></td><td>Próxima partida.</td></tr>
 <tr><td><code>leave</code></td><td>Sai ou pausa. Precisa de <kbd>Enter</kbd> de novo.</td></tr>
@@ -491,6 +491,7 @@ code,kbd{background:var(--caixa);padding:.1rem .35rem;border-radius:.25rem;font:
 <tr><td><code>notices</code></td><td>Lê os avisos de novo.</td></tr>
 <tr><td><code>dismiss</code></td><td>Fecha o aviso.</td></tr>
 <tr><td><code>buttons</code></td><td>Lista os botões do site, com número. Não funciona durante a partida.</td></tr>
+<tr><td><code>more</code></td><td>Continua a última lista: botões, torneios, transmissões ou classificação. As listas são lidas de dez em dez; no fim, se o site tiver um botão de mostrar mais ou de próxima página, a extensão aperta.</td></tr>
 <tr><td><code>press 2</code></td><td>Aperta o botão 2 da lista. <strong>Não pede confirmação</strong>: confira o nome antes.</td></tr>
 </tbody>
 </table>

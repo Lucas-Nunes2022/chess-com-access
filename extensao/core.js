@@ -254,7 +254,7 @@
     const chaves = T.pt.ajuda.map(x => x.split(': ')[0]);
     // No screen changes in the middle of a game.
     const nav = ['bot', 'online', 'busca', 'corrida'].includes(area) ? [] : NAV;
-    return [...AREAS[area], ...nav, ...(nav.length ? ['buttons', 'press 2'] : []), ...GERAL].map(k => {
+    return [...AREAS[area], ...nav, ...(nav.length ? ['buttons', 'press 2', 'more'] : []), ...GERAL].map(k => {
       const [nome, n] = k.split('#');
       let i = -1;
       for (let j = 0; j < (+n || 1); j++) i = chaves.indexOf(nome, i + 1);

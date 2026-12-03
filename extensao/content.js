@@ -4,7 +4,7 @@
   'use strict';
   if (window.__xaCarregado) return;
   window.__xaCarregado = true;
-  const VERSAO = '0.12.2';
+  const VERSAO = '0.12.4';
   const XA = window.XA, OPCOES = window.XAI.OPCOES, LINGUAS = window.XAI.T;
   // Review pages are allowed only for games that have already ended. No analysis of any kind is
   // available while the player has a game in progress in any tab of this browser (see the lock below).
@@ -18,7 +18,8 @@
   // The close button is inside the tab, and so is the question the site asks before leaving an arena: only the label's own text is the name.
   const nomeAba = e => [...(e.querySelector('.tabs-label')?.childNodes || [])].filter(n => n.nodeType === 3).map(n => n.textContent).join(' ').replace(/\s+/g, ' ').trim() || [...e.childNodes].filter(n => !n.classList?.contains('tabs-close')).map(n => n.innerText ?? n.textContent).join(' ').replace(/\s+/g, ' ').trim();
   const abaEvento = () => [...document.querySelectorAll('#board-layout-sidebar .tabs-tab')].find(e => e.offsetWidth && e.querySelector('.tabs-close') && !/^(an.lise|an.lisis|analysis|revis|review|partida$|game$)/i.test(nomeAba(e)));
-  const emTorneios = () => /^\/tournaments(\/|$)/.test(semLingua());
+  // My tournaments, and the site's lists of upcoming and finished ones (/tournament/upcoming/arena).
+  const emTorneios = () => /^\/(tournaments(\/|$)|tournament\/(upcoming|live)\/)/.test(semLingua());
   const emRevisao = () => emLivre() || /^\/([a-z]{2}(-[A-Z]{2})?\/)?analysis\/game\/(live|daily|computer)\/[\w-]+/.test(location.pathname);
   const emAnalise = () => emLivre() || emRevisao() && (/\/analysis\/?$/.test(location.pathname) || (!!document.querySelector('.engine-lines-with-options-component') && !document.querySelector('.move-feedback-box-component')));
   const revisaoLiberada = () => emRevisao() && !jogoAberto && (emLivre() || ['1-0', '0-1', '1/2-1/2'].includes(document.querySelector('wc-chess-board')?.game?.getResult?.()));
@@ -210,11 +211,14 @@
       if (antigo?.isConnected) antigo.replaceWith(painel); else document.body.prepend(painel);
       por(partes.estado, nomePagina()); mostrarAjuda(area());
       voltarFoco(texto);
+      continuarLista();
       return;
     }
     painel = el('section', { id: 'xa-painel', lang: cfg.lingua },
       h(2, t().titulo), el('label', { htmlFor: 'xa-campo', textContent: t().campo + ' ' }), campo,
-      h(3, t().estado), partes.estado, h(3, t().ultimo), partes.ultimo, h(3, t().relogios), partes.relogios,
+      h(3, t().estado), partes.estado,
+      // Last move and clocks: with no game they would only repeat the status, so they hide with the board.
+      partes.jogoTopo = el('div', {}, h(3, t().ultimo), partes.ultimo, h(3, t().relogios), partes.relogios),
       // Pieces, boards and moves: hidden while there is no game, in the lobby or waiting for a pairing.
       partes.jogo = el('div', {}, h(3, t().pecasT), h(4, t().brancas), partes.w, h(4, t().pretas), partes.b,
         h(3, t().tabela), tabela, h(3, t().lances), partes.lances,
@@ -395,7 +399,7 @@
     if (area() !== areaVista) mostrarAjuda(area());
     por(partes.estado, textoEstado()); por(partes.ultimo, ultimo()); por(partes.relogios, relogios());
     const vazio = !!semJogo();
-    if (partes.jogo && partes.jogo.hidden !== vazio) partes.jogo.hidden = vazio;
+    for (const d of [partes.jogo, partes.jogoTopo]) if (d && d.hidden !== vazio) d.hidden = vazio;
     for (const k of ['w', 'b']) lista(partes[k], XA.pecasDaCor(g.getFEN(), k, cfg));
     const h = (g.getHistorySANs() || []).slice(), r = [];
     const linha = g.isAtEndOfLine() ? linhaAtual(g) : [];
@@ -1252,7 +1256,8 @@
     if (!l.length) return falar(t().arSemClass);
     const eu = minhaLinha();
     if (eu) falar(fmt(t().arLugar, eu.lugar, eu.pontos));
-    l.slice(0, 10).forEach(x => falar(fmt(t().arLinha, x.lugar, [x.nome, x.rating].filter(Boolean).join(' '), x.pontos)));
+    const fala = ls => ls.map(x => fmt(t().arLinha, x.lugar, [x.nome, x.rating].filter(Boolean).join(' '), x.pontos));
+    lerLista(fala(l), () => fala(classificacao(false)));
   }
   // The event details: a panel the site opens over the standings. Closed again if it was opened here.
   async function lerDetalhes() {
@@ -1361,6 +1366,42 @@
   }
   // Fallback for screens this extension does not know: the site's own buttons, by number.
   const listaBotoes = () => [...document.querySelectorAll('#board-layout-sidebar button, [class*="modal"] button, [role="dialog"] button, main button')].filter((b, i, a) => a.indexOf(b) === i && visivel(b) && !b.disabled && !painel?.contains(b));
+  // Long lists are read ten at a time: "more" goes on where the last one stopped. At the end, the site's own
+  // "show more" or next page button, when there is one, brings the next ones.
+  let pagina = { itens: [], pos: 0, ler: null };
+  const RE_MAIS = /^(carregar mais|mostrar mais|ver mais|load more|show more|view more|cargar m.s|mostrar m.s|ver m.s|pr.xima p.gina|next page|p.gina siguiente)$/i;
+  const botaoMais = () => [...document.querySelectorAll('button, a[href], [role="button"]')].find(b => visivel(b) && !painel?.contains(b) && RE_MAIS.test(rotuloDe(b).replace(/\s+/g, ' ')));
+  function lerLista(itens, ler) { pagina = { itens, pos: 0, ler }; maisLista(true); }
+  async function maisLista(primeira) {
+    if (!primeira && pagina.pos >= pagina.itens.length) {
+      const b = pagina.ler && botaoMais();
+      if (b) {
+        const antes = pagina.ler().join('|');
+        // The site's next page loads a whole new page: the list starts again there.
+        try { sessionStorage.setItem('xa-lista', String(Date.now())); sessionStorage.setItem('xa-foco', String(Date.now())); } catch { /* it just will not be read by itself */ }
+        b.click();
+        if (await esperarAte(() => pagina.ler().join('|') !== antes, 5000)) {
+          const novos = pagina.ler();
+          // More of the same list, or another page of it, numbered from 1 again.
+          if (novos.slice(0, pagina.itens.length).join('|') !== pagina.itens.join('|')) pagina.pos = 0;
+          pagina.itens = novos;
+        }
+      }
+      if (pagina.pos >= pagina.itens.length) return falar(pagina.itens.length ? t().lsFim : t().lsNada);
+    }
+    const fim = Math.min(pagina.pos + 10, pagina.itens.length);
+    pagina.itens.slice(pagina.pos, fim).forEach(x => falar(x));
+    pagina.pos = fim;
+    if (fim < pagina.itens.length || (pagina.ler && botaoMais())) falar(t().lsMais);
+  }
+  async function continuarLista() {
+    let pedida = 0;
+    try { pedida = +sessionStorage.getItem('xa-lista') || 0; sessionStorage.removeItem('xa-lista'); } catch { return; }
+    if (Date.now() - pedida > 20000) return;
+    if (emTorneios()) { await esperarAte(() => torneios().length, 5000); comandoTorneio('list'); }
+    else if (emEventos()) { await esperarAte(() => listaEventos().l.length, 5000); comandoEvento('list'); }
+  }
+  const RE_MAIS_CMD = /^(more|mais|m[aá]s)$/i;
   function comandoBotoes(c, arg) {
     if (!emMenu() && (jogando(G()) || (emCorrida() && corridaRodando()) || (emProblema() && estadoP(G()) === 'jogar'))) return falar(t().navJogo);
     const l = listaBotoes(), nome = b => rotuloDe(b).replace(/\s+/g, ' ').slice(0, 60) || t().btSem;
@@ -1368,7 +1409,7 @@
       botoesListados = l;
       if (!l.length) return falar(t().btNenhum);
       falar(fmt(t().btLista, l.length));
-      return l.slice(0, 25).forEach((b, i) => falar(`${i + 1}: ${nome(b)}`));
+      return lerLista(l.map((b, i) => `${i + 1}: ${nome(b)}`));
     }
     // Presses what was read, not whatever is at that place now.
     const b = botoesListados[+arg - 1];
@@ -1447,7 +1488,7 @@
     if (c === 'list') {
       const ts = torneios();
       if (!ts.length) { falar(t().tNenhum); return true; }
-      falar(fmt(t().tLista, ts.length)); ts.slice(0, 20).forEach((x, i) => falar(`${i + 1}: ${x.texto}`));
+      falar(fmt(t().tLista, ts.length)); lerLista(ts.map((x, i) => `${i + 1}: ${x.texto}`), () => torneios().map((x, i) => `${i + 1}: ${x.texto}`));
       return true;
     }
     if (/^\d+$/.test(c)) {
@@ -1464,6 +1505,7 @@
     if (!a && (c === 'notices' || c === 'dismiss')) return comandoAviso(c);
     if (!a && RESPOSTAS.includes(c)) return responder(c);
     if (c === 'buttons' || (c === 'press' && a)) return comandoBotoes(c, a);
+    if (RE_MAIS_CMD.test(c) && !a && pagina.itens.length) return maisLista();
     if (emTorneios() && !a && comandoTorneio(c)) return;
     if (emEventos() && !a && comandoEvento(c)) return;
     if (c === 'challenge' || c === 'friend') return navegar('challenge', a);
@@ -1503,6 +1545,7 @@
     if (so && c === 'coach') return emProblema() || emCorrida() || jogando(g) ? falar(t().soDepois) : falar(textoTreinador() ? fmt(t().coachDiz, textoTreinador()) : t().coachNada);
     if (so && (c === 'notices' || c === 'dismiss')) return comandoAviso(c);
     if (c === 'buttons' || (c === 'press' && a)) return comandoBotoes(c, a);
+    if (RE_MAIS_CMD.test(c) && !a && pagina.itens.length && !jogando(G())) return maisLista();
     if (emArena() && comandoArena(c)) return;
     if (emCorrida() && comandoCorrida(c, a)) return;
     if (c === 'pgn' || c === 'fen') return exportar(c, a);
@@ -1687,7 +1730,8 @@
     if (c === 'list') {
       if (!l.length) { falar(t().evNada); return true; }
       falar(fmt(tipo === 'jogos' ? t().evJogos : t().evEventos, l.length));
-      l.slice(0, 25).forEach((x, i) => falar(`${i + 1}: ${x.texto}`));
+      const fala = ls => ls.map((x, i) => `${i + 1}: ${x.texto}`);
+      lerLista(fala(l), () => fala(listaEventos().l));
       return true;
     }
     if (/^\d+$/.test(c)) {
